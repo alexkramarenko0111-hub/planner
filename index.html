@@ -1,0 +1,2291 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Шаг за шагом</title>
+<meta name="theme-color" content="#4f46e5">
+<meta name="description" content="ИИ-планировщик: большая цель превращается в маленькие шаги на каждый день.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script src="config.js"></script>
+<script src="shim.js"></script>
+</head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+/* Layout: одна колонка как на телефоне; разделы Сегодня, Планы, Настройки переключаются вкладками, тариф выезжает сбоку */
+:root{
+  --bg:#f3f5fd;
+  --surface:#ffffff;
+  --ink:#141a3a;
+  --muted:#646e91;
+  --line:#dde2f3;
+  --accent:#3a5bf0;
+  --accent2:#7b4df0;
+  --accent-ink:#ffffff;
+  --today:#ff8a5c;
+  --today-ink:#3d1500;
+  --shadow:rgba(40,52,130,.16);
+  --glow1:rgba(99,120,255,.20);
+  --glow2:rgba(255,138,92,.14);
+  --font-display:'Unbounded','Onest','Noto Sans JP','Noto Sans SC',system-ui,sans-serif;
+  --font-body:'Onest','Noto Sans JP','Noto Sans SC','PingFang SC','Hiragino Sans','Microsoft YaHei',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1128;--surface:#161c3b;--ink:#eceffd;--muted:#9aa4cc;--line:#283060;
+    --accent:#7f9bff;--accent2:#b394ff;--accent-ink:#0a1032;--today:#ff9a72;--today-ink:#2f1100;
+    --shadow:rgba(0,0,0,.45);--glow1:rgba(127,155,255,.16);--glow2:rgba(255,154,114,.10);color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1128;--surface:#161c3b;--ink:#eceffd;--muted:#9aa4cc;--line:#283060;
+  --accent:#7f9bff;--accent2:#b394ff;--accent-ink:#0a1032;--today:#ff9a72;--today-ink:#2f1100;
+  --shadow:rgba(0,0,0,.45);--glow1:rgba(127,155,255,.16);--glow2:rgba(255,154,114,.10);color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background-color:var(--bg);background-image:radial-gradient(60% 380px at 0% 0%,var(--glow1),transparent 75%),radial-gradient(50% 320px at 100% 0%,var(--glow2),transparent 75%);background-repeat:no-repeat;color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.45}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+.stack{display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--font-display);font-weight:600;font-size:1.5rem;margin:0;letter-spacing:-.01em;text-wrap:balance;background:linear-gradient(120deg,var(--ink) 30%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+h2.vt{font-family:var(--font-display);font-weight:500;font-size:1.15rem;margin:0}
+.sub{color:var(--muted);margin:6px 0 0;font-size:.95rem}
+.badge{display:inline-block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 10px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.top>div:first-child{min-width:0}
+.ctrl{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.planchip{font:inherit;font-size:.82rem;font-weight:500;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 8px 6px 12px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.planchip i{font-style:normal;font-size:.68rem;font-weight:600;letter-spacing:.06em;background:var(--line);color:var(--muted);border-radius:99px;padding:2px 8px}
+.planchip.pro i{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink)}
+#lang{width:auto;margin:0;font-size:.82rem;padding:5px 8px;border-radius:99px;background:var(--surface);color:var(--muted)}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:4px;box-shadow:0 1px 2px var(--shadow),0 10px 28px -16px var(--shadow)}
+.tab{flex:1;font:inherit;font-size:.9rem;font-weight:500;color:var(--muted);background:none;border:0;border-radius:14px;padding:9px 6px;cursor:pointer;min-width:0}
+.tab[aria-current="page"]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink)}
+form,.day,.panel,.pcard,.confirm,.streak,details.freein,.pl{border-radius:18px;box-shadow:0 1px 2px var(--shadow),0 10px 28px -16px var(--shadow)}
+form{background:var(--surface);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px}
+label{font-weight:600;font-size:.9rem}
+textarea,select,input[type=text],input[type=time]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:6px}
+textarea{resize:vertical;min-height:72px}
+input[type=time]{width:auto}
+textarea:focus-visible,select:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>div{flex:1 1 140px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:.85rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 12px;cursor:pointer;text-align:left}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[disabled]{opacity:.5;cursor:not-allowed}
+.btn{font:inherit;font-weight:600;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border:0;border-radius:10px;padding:13px 16px;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:500;padding:8px 12px;font-size:.85rem}
+.summary{display:flex;align-items:center;gap:14px}
+.summary>div:nth-child(2){min-width:0;flex:1}
+.ring{--p:0;width:64px;height:64px;border-radius:50%;flex:none;background:conic-gradient(var(--accent) 0,var(--accent2) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring span{width:48px;height:48px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums}
+.summary h2{margin:0;font-size:1.05rem;text-wrap:balance;overflow-wrap:anywhere}
+.summary p{margin:2px 0 0;color:var(--muted);font-size:.88rem;font-variant-numeric:tabular-nums}
+.streak{flex:none;text-align:center;border:1px solid var(--line);padding:6px 10px;background:var(--surface);max-width:92px}
+.streak b{display:block;font-family:var(--font-display);font-size:1.2rem;font-variant-numeric:tabular-nums}
+.streak small{color:var(--muted);font-size:.7rem;display:block;line-height:1.2}
+.days{display:flex;flex-direction:column;gap:10px}
+.day{background:var(--surface);border:1px solid var(--line);padding:14px 16px}
+.day.today{border-color:var(--today);box-shadow:0 0 0 2px var(--today),0 10px 28px -14px var(--today)}
+.day header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.day h3{margin:0;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+details.day summary{cursor:pointer;font-weight:600;font-size:.95rem;display:flex;justify-content:space-between;gap:8px;list-style:none}
+details.day summary::-webkit-details-marker{display:none}
+details.day summary span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+details.day[open] summary{margin-bottom:6px}
+.tag{font-size:.72rem;font-weight:600;background:var(--today);color:var(--today-ink);border-radius:99px;padding:2px 9px}
+.mood{margin:0 0 6px;color:var(--muted);font-size:.9rem}
+.task{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.task input[type=checkbox]{width:22px;height:22px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+.task .body{min-width:0;flex:1}
+.task label{font-weight:400;font-size:1rem;margin:0;display:block;overflow-wrap:anywhere}
+.task input:checked+.body label{color:var(--muted);text-decoration:line-through}
+.task small{display:block;color:var(--muted);font-size:.8rem}
+.cr{display:inline-block;font-size:.68rem;font-weight:600;color:var(--today-ink);background:var(--today);border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.sub-steps{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:.85rem}
+.acts{display:flex;gap:14px;flex-wrap:wrap}
+.mini{font:inherit;font-size:.78rem;color:var(--accent);background:none;border:0;padding:4px 0 0;cursor:pointer;text-decoration:underline}
+.explain{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:.88rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.addrow{flex-direction:row;gap:8px;padding:0;border:0;background:none;border-radius:0;box-shadow:none;margin-top:8px;align-items:center}
+.addrow input{margin-top:0;flex:1;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.panel h3{margin:0;font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pro-tag{font-size:.68rem;letter-spacing:.06em;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border-radius:99px;padding:2px 8px;font-weight:600}
+.row2{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;align-items:end;height:90px}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+.bar i{display:block;border-radius:4px 4px 0 0;background:var(--accent);min-height:3px}
+.bar.empty i{background:var(--line)}
+.bar.now i{outline:2px solid var(--today)}
+.barlabels{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;font-size:.68rem;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.answer{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:.92rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.habit{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.habit span.n{font-size:.95rem;min-width:0;overflow-wrap:anywhere}
+.dots{display:flex;gap:5px}
+.dot{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0;font-size:.62rem;color:var(--muted)}
+.dot.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dot.now{outline:2px solid var(--today)}
+.notif{display:flex;gap:12px;align-items:flex-start;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px}
+.notif .app{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));flex:none}
+.notif b{display:block;font-size:.8rem;opacity:.75;font-weight:500}
+.notif p{margin:2px 0 0;font-size:.95rem;overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:.82rem;margin:0}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.h3s{margin:0 0 8px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+/* мастер первого плана */
+.wizdots{display:flex;align-items:center;gap:8px}
+.wizdots i{width:26px;height:6px;border-radius:99px;background:var(--line)}
+.wizdots i.on{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.step{display:flex;flex-direction:column;gap:6px}
+/* таймер фокуса */
+.timer{font-family:var(--font-display);font-size:2.6rem;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em;margin:0}
+.focus{border:2px solid var(--accent)}
+/* итог дня */
+.rvmoods{display:flex;gap:8px;flex-wrap:wrap}
+/* виджет */
+.widget{background:var(--ink);color:var(--bg);border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;max-width:300px}
+.widget b{font-size:.95rem;overflow-wrap:anywhere}
+.widget .wt{display:flex;gap:8px;align-items:flex-start;font-size:.88rem;overflow-wrap:anywhere}
+.widget .wt i{width:16px;height:16px;border-radius:50%;border:2px solid var(--bg);flex:none;margin-top:2px;opacity:.7}
+.widget .wt.d i{background:var(--bg);opacity:1}
+.widget .wt.d span{opacity:.6;text-decoration:line-through}
+.widget small{opacity:.7;font-size:.75rem}
+/* тарифы */
+.seg{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;align-self:flex-start}
+.seg button{font:inherit;font-size:.88rem;color:var(--muted);background:none;border:0;border-radius:9px;padding:7px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.pcard{background:var(--surface);border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.pcard.best{border:2px solid var(--accent)}
+.pcard.cur{box-shadow:0 0 0 3px var(--today)}
+.pcard header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pcard h3{margin:0;font-size:1.05rem}
+.price{font-family:var(--font-display);font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums}
+.price small{font-family:var(--font-body);font-size:.85rem;color:var(--muted);font-weight:400}
+.save{font-size:.78rem;color:var(--accent);font-weight:600;margin-top:-6px}
+.pcard ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:.92rem}
+.pcard li,details.freein li{display:flex;gap:8px}
+.pcard li::before,details.freein li::before{content:"✓";color:var(--accent);font-weight:700}
+.pcard li.no,details.freein li.no{color:var(--muted)}
+.pcard li.no::before,details.freein li.no::before{content:"–";color:var(--muted)}
+.confirm{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 0 2px var(--today)}
+.confirm p{margin:0}
+details.freein{background:var(--surface);border:1px solid var(--line);padding:12px 16px}
+details.freein summary{cursor:pointer;font-weight:600;font-size:.92rem;display:flex;justify-content:space-between;gap:8px;list-style:none}
+details.freein summary::-webkit-details-marker{display:none}
+details.freein summary span{color:var(--muted);font-weight:400}
+details.freein ul{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.why{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.why b{display:block;font-size:.95rem}
+.why span{display:block;color:var(--muted);font-size:.88rem}
+.coffee{margin:0;font-size:.9rem}
+/* настройки */
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.setrow>div:first-child{min-width:0}
+.setrow label{display:block}
+.setrow small{display:block;color:var(--muted);font-size:.82rem;font-weight:400}
+.sw{width:46px;height:26px;appearance:none;-webkit-appearance:none;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;flex:none;border:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.sw:checked{background:var(--accent)}
+.sw:checked::after{transform:translateX(20px)}
+.sw:disabled{opacity:.5;cursor:not-allowed}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.up{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;font-size:.92rem;font-variant-numeric:tabular-nums}
+.up li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:6px}
+.up li:first-child{border-top:0;padding-top:0}
+.up span{color:var(--muted)}
+/* список планов */
+.pl{background:var(--surface);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.pl.cur{border-color:var(--accent)}
+.pl header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pl h3{margin:0;font-size:1.05rem;overflow-wrap:anywhere;min-width:0}
+.pl .goal{margin:0;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.st{flex:none;font-size:.72rem;font-weight:600;border-radius:99px;padding:3px 10px;border:1px solid var(--line);color:var(--muted)}
+.st.ok{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border-color:transparent}
+.st.late{background:var(--today);color:var(--today-ink);border-color:transparent}
+.st.run{color:var(--accent);border-color:var(--accent)}
+.pbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.pl .meta{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pl .row2{align-items:center}
+/* первый запуск: только цель */
+body.first .tabs,body.first #planchip,body.first .badge,body.first .top .sub{display:none}
+body.first label[for=goal]{display:none}
+body.first #goal{min-height:120px;font-size:1.05rem}
+body.first #newTitle{font-size:1.5rem}
+/* праздник */
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.confetti i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;animation:cfall 1.9s ease-in forwards}
+@keyframes cfall{to{transform:translateY(105vh) rotate(560deg)}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}}
+.q b{display:block;margin:4px 0 8px;font-weight:600}
+.res{color:var(--accent)}
+.jr{border-top:1px solid var(--line);padding:8px 0;font-size:.9rem;overflow-wrap:anywhere}
+.jr small{color:var(--muted);display:block}
+/* достижения */
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.ach div{border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:.82rem;color:var(--muted);background:var(--bg)}
+.ach div.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border-color:transparent;font-weight:600}
+/* боковая панель тарифа */
+#scrim{position:fixed;inset:0;background:rgba(8,20,22,.45);z-index:20}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:var(--bg);border-left:1px solid var(--line);z-index:21;overflow-y:auto;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(24px,env(safe-area-inset-bottom,0px));padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px;animation:slidein .2s ease-out;box-shadow:-12px 0 40px -16px var(--shadow)}
+@keyframes slidein{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media (prefers-reduced-motion:reduce){.sw::after{transition:none}#drawer{animation:none}}
+</style>
+
+<main class="wrap">
+  <div class="top">
+    <div>
+      <span class="badge" data-i18n="demo"></span>
+      <h1 id="appName"></h1>
+      <p class="sub" data-i18n="tagline"></p>
+    </div>
+    <div class="ctrl">
+      <button class="planchip" id="planchip" type="button" aria-haspopup="dialog"><span data-i18n="tariff"></span> <i id="planchipTag">FREE</i></button>
+      <select id="lang"></select>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab" type="button" data-v="plan" data-i18n="tabToday"></button>
+    <button class="tab" type="button" data-v="plans" data-i18n="tabPlans"></button>
+    <button class="tab" type="button" data-v="settings" data-i18n="tabSettings"></button>
+  </nav>
+
+  <div id="v-new" class="stack" hidden>
+    <div class="actions"><h2 class="vt" id="newTitle"></h2><button class="btn ghost" id="newBack" type="button" data-i18n="toPlans"></button></div>
+    <p class="sub" id="newSub"></p>
+    <div class="panel" id="limitBox" hidden>
+      <h3 data-i18n="limitTitle"></h3>
+      <p class="note" data-i18n="limitText"></p>
+      <div class="row2"><button class="btn" id="limitPlans" type="button" data-i18n="myPlans"></button><button class="btn ghost" id="limitPro" type="button" data-i18n="whatPro"></button></div>
+    </div>
+    <form id="form">
+      <div class="wizdots" id="wizDots" hidden></div>
+      <div class="step" data-step="1">
+        <label for="goal" data-i18n="goalQ"></label>
+        <textarea id="goal" data-i18n-ph="goalPh"></textarea>
+        <div class="chips" id="chips"></div>
+        <div class="row2" style="align-items:center">
+          <button class="btn ghost" id="voiceBtn" type="button" hidden></button>
+          <button class="btn ghost" id="photoBtn" type="button" hidden></button>
+          <input type="file" id="photoFile" accept="image/*" hidden>
+        </div>
+        <p class="note" id="photoHint"></p>
+      </div>
+      <div class="step" data-step="2">
+        <div class="row">
+          <div><label for="days" data-i18n="daysQ"></label><select id="days"></select></div>
+          <div><label for="load" data-i18n="loadQ"></label><select id="load"></select></div>
+        </div>
+      </div>
+      <div class="step" data-step="3">
+        <label for="obTime" data-i18n="remindQ"></label>
+        <input type="time" id="obTime" value="19:00">
+      </div>
+      <div class="row2">
+        <button class="btn ghost" id="wizBack" type="button" data-i18n="back" hidden></button>
+        <button class="btn" id="makeBtn" type="submit"></button>
+      </div>
+    </form>
+    <div class="panel" id="askBox" hidden></div>
+  </div>
+
+  <div id="v-plan" class="stack" hidden>
+    <section id="result" class="stack" hidden>
+      <div class="summary">
+        <div class="ring" id="ring"><span id="pct">0%</span></div>
+        <div>
+          <h2 id="goalTitle"></h2>
+          <p class="note" id="goalLine" style="margin:2px 0 0;overflow-wrap:anywhere"></p>
+          <p id="count"></p>
+        </div>
+        <div class="streak"><b id="streakN">0</b><small data-i18n="streakLbl"></small><small id="freezeTxt"></small></div>
+      </div>
+
+      <div class="panel" id="doneBanner" hidden>
+        <h3 data-i18n="bannerTitle"></h3>
+        <p class="note" data-i18n="bannerText"></p>
+        <div class="row2"><button class="btn" id="bannerNew" type="button" data-i18n="bannerBtn"></button></div>
+      </div>
+
+      <div class="panel focus" id="focusBox" hidden></div>
+
+      <article class="day today">
+        <header><h3 data-i18n="focusDay"></h3><span class="tag" id="todayTag"></span></header>
+        <p class="mood" id="mood"></p>
+        <div id="easyBox"></div>
+        <div id="todayTasks"></div>
+        <form class="addrow" id="addForm">
+          <input type="text" id="ownTask" data-i18n-ph="ownPh" maxlength="100">
+          <button class="btn ghost" type="submit" data-i18n="add"></button>
+        </form>
+      </article>
+
+      <div class="panel" id="reviewBox"></div>
+
+      <button class="btn ghost" id="toNotify" type="button" style="align-self:flex-start"></button>
+
+      <div class="panel" id="rateBox" hidden></div>
+
+      <div id="pro" class="stack"></div>
+
+      <div>
+        <h3 class="h3s" data-i18n="allDays"></h3>
+        <div class="days" id="days-list"></div>
+      </div>
+
+      <div class="panel" id="shareBox" hidden></div>
+
+      <div class="actions">
+        <p class="note" id="srcNote"></p>
+        <div class="row2" style="align-items:center">
+          <button class="btn ghost" id="calBtn" type="button" data-i18n="calBtn"></button>
+          <button class="btn ghost" id="shareBtn" type="button" data-i18n="share"></button>
+          <button class="btn ghost" id="allPlans" type="button" data-i18n="allPlans"></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="v-plans" class="stack" hidden></div>
+  <div id="v-settings" class="stack" hidden></div>
+</main>
+
+<div id="scrim" hidden></div>
+<aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle" hidden>
+  <div class="dhead"><h2 class="vt" id="dtitle" data-i18n="tariff"></h2><button class="btn ghost" id="dclose" type="button" data-i18n="close"></button></div>
+  <div id="drawerBody" class="stack"></div>
+</aside>
+
+<script>
+var I18N={
+ru:{
+name:`Шаг за шагом`,demo:`Демо-прототип`,tagline:`Напиши большую цель. Получишь маленькие шаги на каждый день и напоминания о них.`,
+tariff:`Тариф`,language:`Язык`,tabToday:`Сегодня`,tabPlans:`Планы`,tabSettings:`Настройки`,
+firstPlan:`Твой первый план`,newPlan:`Новый план`,toPlans:`К планам`,
+subFirst:`Напиши большую цель. Приложение само составит план и придумает ему название.`,
+subNext:`Старые планы останутся в списке. Название нового приложение придумает само.`,
+goalQ:`Какая у тебя цель?`,goalPh:`Например: выучить 300 английских слов`,
+daysQ:`За сколько дней?`,days:`{n} дн.`,loadQ:`Сколько времени в день?`,load:[`До 20 минут`,`Около часа`,`Два часа и больше`],
+remindQ:`Во сколько напоминать?`,next:`Далее`,back:`Назад`,create:`Составить план`,making:`Составляю план…`,makingAI:`ИИ составляет план…`,stepOf:`Шаг {a} из {b}`,
+limitTitle:`Лимит бесплатной версии`,limitText:`В бесплатной версии можно вести до 2 планов одновременно. Удали один из них или оформи Pro: там планов может быть сколько угодно.`,
+myPlans:`Мои планы`,whatPro:`Что даёт Pro?`,
+streakLbl:`дней подряд`,count:`Сделано {a} из {b} шагов`,goalLine:`Цель: {g}`,
+focusDay:`Фокус дня`,dayOf:`День {a} из {b}`,todayWord:`сегодня`,
+moodEmpty:`На сегодня пока пусто. Добавь свою задачу ниже.`,moodDone:`День закрыт. Хороший старт, завтра продолжим.`,moodDoneStreak:`День закрыт. Серия: {n} дн. Так держать!`,moodStart:`Начни с самого простого шага. Хватит и пяти минут.`,moodMid:`Уже есть движение. Осталось шагов: {n}.`,
+ownPh:`Добавить свою задачу на сегодня`,add:`Добавить`,remove:`Убрать`,carried:`Перенесено`,
+remindIn:`Напоминания: в {t} · настроить`,remindOff:`Напоминания: выключены · настроить`,
+bannerTitle:`План выполнен`,bannerText:`Отличная работа! Можно начать новый план, а этот останется в списке.`,bannerBtn:`Создать новый план`,
+allDays:`Весь план`,allPlans:`Все планы`,
+srcAI:`План составил ИИ под твою цель.`,srcNoAI:`ИИ сейчас недоступен, показан базовый план.`,srcBasic:`Это базовый план. В Pro ИИ распишет всё подробно.`,
+mins:`~{n} мин`,explain:`Объясни этот шаг`,hideExplain:`Скрыть объяснение`,thinking:`Коуч думает…`,aiDown:`ИИ сейчас недоступен.`,retry:`Не получилось. Попробуй ещё раз.`,
+stats:`Статистика`,statsNote:`Доля выполненных шагов по дням.`,statsMin:`Выполнено примерно {n} мин работы.`,
+coach:`Коуч ИИ`,coachPh:`Спроси что угодно по цели. Например: что делать, если нет мотивации?`,askCoach:`Спросить коуча`,adjust:`Подстроить план под меня`,adjusting:`Подстраиваю оставшиеся дни…`,adjustFail:`Не получилось подстроить план. Попробуй ещё раз.`,weekly:`Отчёт за неделю`,
+habits:`Привычки`,newHabit:`Новая привычка`,hab1:`Стакан воды утром`,hab2:`Прогулка 15 минут`,
+focus:`Фокус`,start:`Старт`,pause:`Пауза`,reset:`Сначала`,close:`Закрыть`,focusDone:`Время вышло. Отметь шаг, если он готов.`,
+review:`Итог дня`,reviewOpen:`Подвести итог дня`,reviewQ:`Как прошёл день?`,moods:[`Отлично`,`Нормально`,`Тяжело`],notePh:`Заметка (необязательно)`,saveReview:`Сохранить итог`,
+replies:[`Отличный день! Запомни, что сработало, и повтори завтра.`,`Нормальный день тоже считается. Завтра начни с самого лёгкого шага.`,`Тяжёлые дни бывают у всех. Завтра сделай один маленький шаг, и этого хватит.`],reviewToday:`Итог сегодня: {m}`,
+share:`Поделиться планом`,shareTitle:`Поделиться планом`,shareHint:`Отправь текст другу, чтобы он спрашивал, как идут дела.`,copy:`Копировать`,copied:`Скопировано`,
+shareText:`Моя цель: {g}\nПлан «{title}»: {a} из {b} шагов.\nПомоги мне не бросить: спроси, как дела. Я использую приложение «{app}».`,
+newPlanBtn:`+ Новый план`,plansSummary:`Всего планов: {a}, выполнено: {b}. Названия придумывает приложение по твоей цели.`,noPlans:`Пока нет ни одного плана.`,
+stNew:`Не начат`,stRun:`В процессе`,stDone:`Выполнен`,stLate:`Срок прошёл`,steps:`Шагов: {a} из {b} · {p}%`,dayLbl:`день {a} из {b}`,daysCount:`дней: {n}`,
+open:`Открыть`,openToday:`Открыть сегодняшний день`,del:`Удалить`,delSure:`Точно удалить?`,freeLimitNote:`В бесплатной версии до {n} планов ({a} из {n}). В Pro их сколько угодно.`,
+notifTitle:`Напоминания и настройки`,notifSub:`Выбери, когда и как приложение будет напоминать о шагах.`,
+rem:`Напоминания`,remSub:`Включить или выключить все`,remTime:`Время напоминания`,remTimeSub:`Напомним о шагах на сегодня`,eve:`Вечерний итог`,eveSub:`Второе напоминание: подвести итог дня`,
+weekdays:`Дни недели`,tone:`Тон сообщений`,tones:[`Мягкий`,`Бодрый`,`Строгий`],upcoming:`Ближайшие напоминания`,upOff:`Напоминания выключены.`,upNone:`Выбери хотя бы один день недели.`,upLabels:[`Шаги на сегодня`,`Вечерний итог`],
+preview:`Как это будет выглядеть`,showEx:`Показать пример`,previewPro:`Текст пишет ИИ в выбранном тоне.`,previewFree:`В бесплатной версии текст берётся из шаблона. В Pro его пишет ИИ в выбранном тоне.`,
+pushNote:`Настоящие push-уведомления приходят из установленного приложения, а не из страницы в браузере. На Android 13 и новее приложение при первом запуске спросит разрешение.`,
+allDoneMsg:`На сегодня всё сделано. Хороший день, так держать!`,tmplLeft:`Сегодня ждёт: {s}. Начни с пяти минут.`,tmplNone:`Пора сделать маленький шаг к цели. Хватит и пяти минут.`,eveText:`Подведи итог дня: отметь, что получилось, и выбери один шаг на завтра.`,
+widgetTitle:`Виджет на главном экране`,widgetNote:`Так он будет выглядеть на телефоне. Виджет появится только в установленном приложении.`,widgetEmpty:`Создай план, чтобы увидеть виджет.`,widgetLeft:`Осталось: {n}`,
+accTitle:`Аккаунт и синхронизация`,accOff:`Ты не вошёл. Данные хранятся только на этом устройстве.`,accOn:`Ты вошёл (демо). Планы сохраняются в облаке.`,accSignIn:`Войти через Google (демо)`,accSignOut:`Выйти`,accPro:`Синхронизация между устройствами входит в Pro.`,accDemo:`Это демо: настоящий вход и синхронизацию подключим в приложении.`,
+whyTitle:`Почему стоит взять Pro`,
+why:[[`Не нужно думать, с чего начать`,`Ты называешь цель, а ИИ сам раскладывает её на шаги по дням: с подзадачами и временем на каждый.`],[`Не бросишь, если сорвался`,`Отстал на пару дней? «Подстроить план» пересоберёт оставшееся, без чувства вины.`],[`Всегда понятно, как делать`,`«Объясни этот шаг» и коуч отвечают на вопросы прямо в плане.`],[`Видишь, что получается`,`Статистика, привычки и недельный отчёт помогают держать темп.`],[`Напоминания в твоём стиле`,`Мягкий, бодрый или строгий тон и вечерний итог дня.`],[`Столько планов, сколько нужно`,`Язык, экзамен, бег по утрам: у каждой цели свой отдельный план.`]],
+coffee:`Pro стоит {p} в месяц, это меньше одной чашки кофе. Отменить можно в любой момент.`,
+monthly:`В месяц`,yearly:`В год, −25%`,billingAria:`Период оплаты`,per:[`в месяц`,`в год`],saveYear:`Это около $1.50 в месяц`,curTag:`Твой тариф`,freeName:`Бесплатный`,freeIncl:`что входит`,
+proFeat:[`ИИ пишет полный план со всеми подробностями`,`«Объясни этот шаг» и коуч ИИ`,`«Подстроить план» и отчёт за неделю`,`Статистика, привычки, синхронизация`,`Сколько угодно планов, до 14 дней, до 3 шагов в день`,`Второе напоминание и выбор тона`],
+freeFeat:[`Список шагов на каждый день`,`Фокус дня, серия дней, таймер`,`Свои задачи и автоперенос`,`До 2 планов, каждый до 7 дней`,`Простые напоминания и итог дня`,`ИИ-план, коуч, статистика`],
+subscribe:`Оформить Pro · {p} {per}`,confirmTxt:`Подписка Pro: {p} {per}.`,confirmNote:`Это демо. Деньги не списываются. В настоящем приложении здесь будет окно оплаты Google Play.`,confirm:`Подтвердить (демо)`,cancel:`Отмена`,
+yourSub:`Твоя подписка`,subInfo:`Pro, {p} {per}. Следующее продление: {d}.`,cancelSub:`Отменить подписку`,pricesNote:`Цены примерные. Реальные подписки оформляются через Google Play, и там же отменяются.`,
+phases:[[`Запиши, как будет выглядеть результат`,`Одним предложением. Как поймёшь, что цель достигнута?`],[`Собери всё нужное`,`Материалы, приложения, место, время. Список на одну страницу.`],[`Сделай самый маленький первый шаг`,`Пять минут. Главное начать.`],[`Работай над главным`,`Один блок без отвлечений, телефон в сторону.`],[`Закрепи сделанное`,`Вернись к вчерашнему и поправь слабые места.`],[`Проверь прогресс`,`Сравни с началом. Что уже получается?`],[`Доведи до конца`,`Закрой последние хвосты и отметь результат.`]],
+ex:[`выучить 300 английских слов`,`пробежать 5 км`,`подготовиться к экзамену`,`наладить сон`]
+},
+uk:{
+name:`Крок за кроком`,demo:`Демо-прототип`,tagline:`Напиши велику мету. Отримаєш маленькі кроки на кожен день і нагадування про них.`,
+tariff:`Тариф`,language:`Мова`,tabToday:`Сьогодні`,tabPlans:`Плани`,tabSettings:`Налаштування`,
+firstPlan:`Твій перший план`,newPlan:`Новий план`,toPlans:`До планів`,
+subFirst:`Напиши велику мету. Застосунок сам складе план і придумає йому назву.`,
+subNext:`Старі плани залишаться в списку. Назву нового застосунок придумає сам.`,
+goalQ:`Яка в тебе мета?`,goalPh:`Наприклад: вивчити 300 англійських слів`,
+daysQ:`За скільки днів?`,days:`{n} дн.`,loadQ:`Скільки часу на день?`,load:[`До 20 хвилин`,`Близько години`,`Дві години і більше`],
+remindQ:`О котрій нагадувати?`,next:`Далі`,back:`Назад`,create:`Скласти план`,making:`Складаю план…`,makingAI:`ШІ складає план…`,stepOf:`Крок {a} з {b}`,
+limitTitle:`Ліміт безкоштовної версії`,limitText:`У безкоштовній версії можна вести до 2 планів одночасно. Видали один із них або оформи Pro: там планів може бути скільки завгодно.`,
+myPlans:`Мої плани`,whatPro:`Що дає Pro?`,
+streakLbl:`днів поспіль`,count:`Виконано {a} з {b} кроків`,goalLine:`Мета: {g}`,
+focusDay:`Фокус дня`,dayOf:`День {a} з {b}`,todayWord:`сьогодні`,
+moodEmpty:`На сьогодні поки порожньо. Додай своє завдання нижче.`,moodDone:`День закрито. Гарний початок, завтра продовжимо.`,moodDoneStreak:`День закрито. Серія: {n} дн. Так тримати!`,moodStart:`Почни з найпростішого кроку. Вистачить і п'яти хвилин.`,moodMid:`Рух уже є. Залишилось кроків: {n}.`,
+ownPh:`Додати своє завдання на сьогодні`,add:`Додати`,remove:`Прибрати`,carried:`Перенесено`,
+remindIn:`Нагадування: о {t} · налаштувати`,remindOff:`Нагадування: вимкнено · налаштувати`,
+bannerTitle:`План виконано`,bannerText:`Чудова робота! Можна почати новий план, а цей залишиться в списку.`,bannerBtn:`Створити новий план`,
+allDays:`Увесь план`,allPlans:`Усі плани`,
+srcAI:`План склав ШІ під твою мету.`,srcNoAI:`ШІ зараз недоступний, показано базовий план.`,srcBasic:`Це базовий план. У Pro ШІ розпише все докладно.`,
+mins:`~{n} хв`,explain:`Поясни цей крок`,hideExplain:`Сховати пояснення`,thinking:`Коуч думає…`,aiDown:`ШІ зараз недоступний.`,retry:`Не вийшло. Спробуй ще раз.`,
+stats:`Статистика`,statsNote:`Частка виконаних кроків за днями.`,statsMin:`Виконано приблизно {n} хв роботи.`,
+coach:`Коуч ШІ`,coachPh:`Запитай що завгодно щодо мети. Наприклад: що робити, якщо немає мотивації?`,askCoach:`Запитати коуча`,adjust:`Підлаштувати план під мене`,adjusting:`Підлаштовую дні, що залишились…`,adjustFail:`Не вдалося підлаштувати план. Спробуй ще раз.`,weekly:`Звіт за тиждень`,
+habits:`Звички`,newHabit:`Нова звичка`,hab1:`Склянка води вранці`,hab2:`Прогулянка 15 хвилин`,
+focus:`Фокус`,start:`Старт`,pause:`Пауза`,reset:`Спочатку`,close:`Закрити`,focusDone:`Час вийшов. Познач крок, якщо він готовий.`,
+review:`Підсумок дня`,reviewOpen:`Підбити підсумок дня`,reviewQ:`Як минув день?`,moods:[`Чудово`,`Нормально`,`Важко`],notePh:`Нотатка (необов'язково)`,saveReview:`Зберегти підсумок`,
+replies:[`Чудовий день! Запам'ятай, що спрацювало, і повтори завтра.`,`Нормальний день теж зараховується. Завтра почни з найлегшого кроку.`,`Важкі дні бувають у всіх. Завтра зроби один маленький крок, і цього вистачить.`],reviewToday:`Підсумок сьогодні: {m}`,
+share:`Поділитися планом`,shareTitle:`Поділитися планом`,shareHint:`Надішли текст другові, щоб він запитував, як справи.`,copy:`Копіювати`,copied:`Скопійовано`,
+shareText:`Моя мета: {g}\nПлан «{title}»: {a} з {b} кроків.\nДопоможи мені не кинути: запитай, як справи. Я користуюся застосунком «{app}».`,
+newPlanBtn:`+ Новий план`,plansSummary:`Усього планів: {a}, виконано: {b}. Назви вигадує застосунок за твоєю метою.`,noPlans:`Поки що немає жодного плану.`,
+stNew:`Не розпочато`,stRun:`У процесі`,stDone:`Виконано`,stLate:`Строк минув`,steps:`Кроків: {a} з {b} · {p}%`,dayLbl:`день {a} з {b}`,daysCount:`днів: {n}`,
+open:`Відкрити`,openToday:`Відкрити сьогоднішній день`,del:`Видалити`,delSure:`Точно видалити?`,freeLimitNote:`У безкоштовній версії до {n} планів ({a} з {n}). У Pro їх скільки завгодно.`,
+notifTitle:`Нагадування та налаштування`,notifSub:`Обери, коли і як застосунок нагадуватиме про кроки.`,
+rem:`Нагадування`,remSub:`Увімкнути або вимкнути всі`,remTime:`Час нагадування`,remTimeSub:`Нагадаємо про кроки на сьогодні`,eve:`Вечірній підсумок`,eveSub:`Друге нагадування: підбити підсумок дня`,
+weekdays:`Дні тижня`,tone:`Тон повідомлень`,tones:[`М'який`,`Бадьорий`,`Суворий`],upcoming:`Найближчі нагадування`,upOff:`Нагадування вимкнено.`,upNone:`Обери хоча б один день тижня.`,upLabels:[`Кроки на сьогодні`,`Вечірній підсумок`],
+preview:`Як це виглядатиме`,showEx:`Показати приклад`,previewPro:`Текст пише ШІ в обраному тоні.`,previewFree:`У безкоштовній версії текст береться з шаблону. У Pro його пише ШІ в обраному тоні.`,
+pushNote:`Справжні push-сповіщення приходять зі встановленого застосунку, а не зі сторінки в браузері. На Android 13 і новіших застосунок при першому запуску попросить дозвіл.`,
+allDoneMsg:`На сьогодні все зроблено. Гарний день, так тримати!`,tmplLeft:`Сьогодні на тебе чекає: {s}. Почни з п'яти хвилин.`,tmplNone:`Час зробити маленький крок до мети. Вистачить і п'яти хвилин.`,eveText:`Підбий підсумок дня: познач, що вийшло, і обери один крок на завтра.`,
+widgetTitle:`Віджет на головному екрані`,widgetNote:`Так він виглядатиме на телефоні. Віджет з'явиться лише у встановленому застосунку.`,widgetEmpty:`Створи план, щоб побачити віджет.`,widgetLeft:`Залишилось: {n}`,
+accTitle:`Акаунт і синхронізація`,accOff:`Ти не ввійшов. Дані зберігаються лише на цьому пристрої.`,accOn:`Ти ввійшов (демо). Плани зберігаються в хмарі.`,accSignIn:`Увійти через Google (демо)`,accSignOut:`Вийти`,accPro:`Синхронізація між пристроями входить у Pro.`,accDemo:`Це демо: справжній вхід і синхронізацію підключимо в застосунку.`,
+whyTitle:`Чому варто взяти Pro`,
+why:[[`Не треба думати, з чого почати`,`Ти називаєш мету, а ШІ сам розкладає її на кроки за днями: з підзадачами і часом на кожен.`],[`Не кинеш, якщо зірвався`,`Відстав на кілька днів? «Підлаштувати план» перебудує те, що залишилось, без почуття провини.`],[`Завжди зрозуміло, як робити`,`«Поясни цей крок» і коуч відповідають на запитання просто в плані.`],[`Бачиш, що виходить`,`Статистика, звички та тижневий звіт допомагають тримати темп.`],[`Нагадування у твоєму стилі`,`М'який, бадьорий або суворий тон і вечірній підсумок дня.`],[`Стільки планів, скільки треба`,`Мова, іспит, ранкові пробіжки: у кожної мети свій окремий план.`]],
+coffee:`Pro коштує {p} на місяць, це менше за одну чашку кави. Скасувати можна будь-коли.`,
+monthly:`На місяць`,yearly:`На рік, −25%`,billingAria:`Період оплати`,per:[`на місяць`,`на рік`],saveYear:`Це близько $1.50 на місяць`,curTag:`Твій тариф`,freeName:`Безкоштовний`,freeIncl:`що входить`,
+proFeat:[`ШІ пише повний план з усіма подробицями`,`«Поясни цей крок» і коуч ШІ`,`«Підлаштувати план» і звіт за тиждень`,`Статистика, звички, синхронізація`,`Скільки завгодно планів, до 14 днів, до 3 кроків на день`,`Друге нагадування і вибір тону`],
+freeFeat:[`Список кроків на кожен день`,`Фокус дня, серія днів, таймер`,`Власні завдання й автоперенесення`,`До 2 планів, кожен до 7 днів`,`Прості нагадування й підсумок дня`,`План від ШІ, коуч, статистика`],
+subscribe:`Оформити Pro · {p} {per}`,confirmTxt:`Підписка Pro: {p} {per}.`,confirmNote:`Це демо. Гроші не списуються. У справжньому застосунку тут буде вікно оплати Google Play.`,confirm:`Підтвердити (демо)`,cancel:`Скасувати`,
+yourSub:`Твоя підписка`,subInfo:`Pro, {p} {per}. Наступне продовження: {d}.`,cancelSub:`Скасувати підписку`,pricesNote:`Ціни приблизні. Справжні підписки оформлюються через Google Play, і там же скасовуються.`,
+phases:[[`Запиши, як виглядатиме результат`,`Одним реченням. Як зрозумієш, що мету досягнуто?`],[`Збери все потрібне`,`Матеріали, застосунки, місце, час. Список на одну сторінку.`],[`Зроби найменший перший крок`,`П'ять хвилин. Головне почати.`],[`Працюй над головним`,`Один блок без відволікань, телефон убік.`],[`Закріпи зроблене`,`Повернися до вчорашнього й виправ слабкі місця.`],[`Перевір прогрес`,`Порівняй із початком. Що вже виходить?`],[`Доведи до кінця`,`Закрий останні хвости й познач результат.`]],
+ex:[`вивчити 300 англійських слів`,`пробігти 5 км`,`підготуватися до іспиту`,`налагодити сон`]
+},
+en:{
+name:`Step by Step`,demo:`Demo prototype`,tagline:`Write a big goal. Get small steps for every day and reminders about them.`,
+tariff:`Plan`,language:`Language`,tabToday:`Today`,tabPlans:`Plans`,tabSettings:`Settings`,
+firstPlan:`Your first plan`,newPlan:`New plan`,toPlans:`Back to plans`,
+subFirst:`Write a big goal. The app will build a plan and give it a name.`,
+subNext:`Your old plans stay in the list. The app will name the new one itself.`,
+goalQ:`What is your goal?`,goalPh:`For example: learn 300 English words`,
+daysQ:`In how many days?`,days:`{n} days`,loadQ:`How much time per day?`,load:[`Up to 20 minutes`,`About an hour`,`Two hours or more`],
+remindQ:`What time should we remind you?`,next:`Next`,back:`Back`,create:`Create plan`,making:`Creating plan…`,makingAI:`AI is creating your plan…`,stepOf:`Step {a} of {b}`,
+limitTitle:`Free plan limit`,limitText:`The free version allows up to 2 plans at a time. Delete one of them or get Pro: there you can have as many plans as you like.`,
+myPlans:`My plans`,whatPro:`What does Pro give?`,
+streakLbl:`days in a row`,count:`Done {a} of {b} steps`,goalLine:`Goal: {g}`,
+focusDay:`Today's focus`,dayOf:`Day {a} of {b}`,todayWord:`today`,
+moodEmpty:`Nothing for today yet. Add your own task below.`,moodDone:`Day complete. A good start, we continue tomorrow.`,moodDoneStreak:`Day complete. Streak: {n} days. Keep it up!`,moodStart:`Start with the easiest step. Five minutes is enough.`,moodMid:`You are moving. Steps left: {n}.`,
+ownPh:`Add your own task for today`,add:`Add`,remove:`Remove`,carried:`Carried over`,
+remindIn:`Reminders: at {t} · adjust`,remindOff:`Reminders: off · adjust`,
+bannerTitle:`Plan complete`,bannerText:`Great work! You can start a new plan, and this one stays in your list.`,bannerBtn:`Create a new plan`,
+allDays:`Full plan`,allPlans:`All plans`,
+srcAI:`The plan was written by AI for your goal.`,srcNoAI:`AI is unavailable right now, showing a basic plan.`,srcBasic:`This is a basic plan. In Pro, AI writes everything in detail.`,
+mins:`~{n} min`,explain:`Explain this step`,hideExplain:`Hide explanation`,thinking:`The coach is thinking…`,aiDown:`AI is unavailable right now.`,retry:`Something went wrong. Please try again.`,
+stats:`Statistics`,statsNote:`Share of completed steps by day.`,statsMin:`About {n} min of work done.`,
+coach:`AI coach`,coachPh:`Ask anything about your goal. For example: what if I have no motivation?`,askCoach:`Ask the coach`,adjust:`Adjust the plan for me`,adjusting:`Adjusting the remaining days…`,adjustFail:`Could not adjust the plan. Please try again.`,weekly:`Weekly report`,
+habits:`Habits`,newHabit:`New habit`,hab1:`Glass of water in the morning`,hab2:`15-minute walk`,
+focus:`Focus`,start:`Start`,pause:`Pause`,reset:`Reset`,close:`Close`,focusDone:`Time is up. Mark the step as done if it is finished.`,
+review:`Daily review`,reviewOpen:`Review the day`,reviewQ:`How did the day go?`,moods:[`Great`,`Okay`,`Hard`],notePh:`Note (optional)`,saveReview:`Save review`,
+replies:[`A great day! Remember what worked and repeat it tomorrow.`,`An okay day counts too. Tomorrow, start with the easiest step.`,`Everyone has hard days. Tomorrow, take one small step and that is enough.`],reviewToday:`Today's review: {m}`,
+share:`Share plan`,shareTitle:`Share plan`,shareHint:`Send this text to a friend so they can ask how you are doing.`,copy:`Copy`,copied:`Copied`,
+shareText:`My goal: {g}\nPlan "{title}": {a} of {b} steps.\nHelp me stick with it: ask how it is going. I use "{app}".`,
+newPlanBtn:`+ New plan`,plansSummary:`Plans: {a}, completed: {b}. The app names plans based on your goal.`,noPlans:`No plans yet.`,
+stNew:`Not started`,stRun:`In progress`,stDone:`Completed`,stLate:`Past due`,steps:`Steps: {a} of {b} · {p}%`,dayLbl:`day {a} of {b}`,daysCount:`days: {n}`,
+open:`Open`,openToday:`Open today`,del:`Delete`,delSure:`Really delete?`,freeLimitNote:`The free version allows up to {n} plans ({a} of {n}). Pro has no limit.`,
+notifTitle:`Reminders and settings`,notifSub:`Choose when and how the app reminds you about your steps.`,
+rem:`Reminders`,remSub:`Turn all reminders on or off`,remTime:`Reminder time`,remTimeSub:`We remind you about today's steps`,eve:`Evening review`,eveSub:`A second reminder to review the day`,
+weekdays:`Days of the week`,tone:`Message tone`,tones:[`Gentle`,`Upbeat`,`Strict`],upcoming:`Upcoming reminders`,upOff:`Reminders are off.`,upNone:`Select at least one day of the week.`,upLabels:[`Today's steps`,`Evening review`],
+preview:`How it will look`,showEx:`Show an example`,previewPro:`AI writes the text in your chosen tone.`,previewFree:`In the free version the text comes from a template. In Pro, AI writes it in your chosen tone.`,
+pushNote:`Real push notifications come from the installed app, not from a page in the browser. On Android 13 and newer, the app asks for permission on first launch.`,
+allDoneMsg:`Everything is done for today. Great day, keep it up!`,tmplLeft:`Waiting for you today: {s}. Start with five minutes.`,tmplNone:`Time for a small step toward your goal. Five minutes is enough.`,eveText:`Review your day: note what worked and pick one step for tomorrow.`,
+widgetTitle:`Home screen widget`,widgetNote:`This is how it will look on your phone. The widget appears only in the installed app.`,widgetEmpty:`Create a plan to see the widget.`,widgetLeft:`Left: {n}`,
+accTitle:`Account and sync`,accOff:`You are signed out. Data is stored only on this device.`,accOn:`You are signed in (demo). Plans are saved in the cloud.`,accSignIn:`Sign in with Google (demo)`,accSignOut:`Sign out`,accPro:`Syncing between devices is part of Pro.`,accDemo:`This is a demo: real sign-in and sync will be added in the app.`,
+whyTitle:`Why get Pro`,
+why:[[`No need to think where to start`,`You name the goal and AI splits it into daily steps, with subtasks and time for each.`],[`You will not give up after a slip`,`Fell behind a few days? "Adjust the plan" rebuilds what is left, no guilt.`],[`Always clear how to do it`,`"Explain this step" and the coach answer questions right in your plan.`],[`See what is working`,`Statistics, habits and a weekly report help you keep your pace.`],[`Reminders in your style`,`A gentle, upbeat or strict tone and an evening review.`],[`As many plans as you need`,`A language, an exam, morning runs: every goal gets its own plan.`]],
+coffee:`Pro costs {p} a month, less than one cup of coffee. Cancel any time.`,
+monthly:`Monthly`,yearly:`Yearly, −25%`,billingAria:`Billing period`,per:[`per month`,`per year`],saveYear:`About $1.50 a month`,curTag:`Your plan`,freeName:`Free`,freeIncl:`what is included`,
+proFeat:[`AI writes a full, detailed plan`,`"Explain this step" and AI coach`,`"Adjust the plan" and weekly report`,`Statistics, habits, sync`,`Unlimited plans, up to 14 days, up to 3 steps a day`,`Second reminder and choice of tone`],
+freeFeat:[`A list of steps for every day`,`Daily focus, streak, timer`,`Your own tasks and auto carry-over`,`Up to 2 plans, each up to 7 days`,`Simple reminders and daily review`,`AI plan, coach, statistics`],
+subscribe:`Get Pro · {p} {per}`,confirmTxt:`Pro subscription: {p} {per}.`,confirmNote:`This is a demo. No money is charged. In the real app, the Google Play payment window appears here.`,confirm:`Confirm (demo)`,cancel:`Cancel`,
+yourSub:`Your subscription`,subInfo:`Pro, {p} {per}. Next renewal: {d}.`,cancelSub:`Cancel subscription`,pricesNote:`Prices are examples. Real subscriptions are bought and cancelled through Google Play.`,
+phases:[[`Write down what the result looks like`,`One sentence. How will you know the goal is reached?`],[`Gather what you need`,`Materials, apps, place, time. A one-page list.`],[`Take the smallest first step`,`Five minutes. The main thing is to start.`],[`Work on the main thing`,`One block without distractions, phone aside.`],[`Reinforce what you did`,`Go back to yesterday and fix weak spots.`],[`Check your progress`,`Compare with the start. What already works?`],[`Finish it`,`Close the last loose ends and mark the result.`]],
+ex:[`learn 300 English words`,`run 5 km`,`prepare for an exam`,`fix my sleep`]
+},
+de:{
+name:`Schritt für Schritt`,demo:`Demo-Prototyp`,tagline:`Schreibe ein großes Ziel. Du bekommst kleine Schritte für jeden Tag und Erinnerungen daran.`,
+tariff:`Tarif`,language:`Sprache`,tabToday:`Heute`,tabPlans:`Pläne`,tabSettings:`Einstellungen`,
+firstPlan:`Dein erster Plan`,newPlan:`Neuer Plan`,toPlans:`Zu den Plänen`,
+subFirst:`Schreibe ein großes Ziel. Die App erstellt einen Plan und gibt ihm einen Namen.`,
+subNext:`Alte Pläne bleiben in der Liste. Den Namen des neuen wählt die App selbst.`,
+goalQ:`Was ist dein Ziel?`,goalPh:`Zum Beispiel: 300 englische Wörter lernen`,
+daysQ:`In wie vielen Tagen?`,days:`{n} Tage`,loadQ:`Wie viel Zeit pro Tag?`,load:[`Bis zu 20 Minuten`,`Etwa eine Stunde`,`Zwei Stunden oder mehr`],
+remindQ:`Wann sollen wir dich erinnern?`,next:`Weiter`,back:`Zurück`,create:`Plan erstellen`,making:`Plan wird erstellt…`,makingAI:`KI erstellt den Plan…`,stepOf:`Schritt {a} von {b}`,
+limitTitle:`Limit der kostenlosen Version`,limitText:`In der kostenlosen Version sind bis zu 2 Pläne gleichzeitig möglich. Lösche einen davon oder hole dir Pro: Dort kannst du beliebig viele Pläne haben.`,
+myPlans:`Meine Pläne`,whatPro:`Was bietet Pro?`,
+streakLbl:`Tage in Folge`,count:`{a} von {b} Schritten erledigt`,goalLine:`Ziel: {g}`,
+focusDay:`Fokus des Tages`,dayOf:`Tag {a} von {b}`,todayWord:`heute`,
+moodEmpty:`Für heute ist noch nichts geplant. Füge unten eine eigene Aufgabe hinzu.`,moodDone:`Tag geschafft. Ein guter Start, morgen geht es weiter.`,moodDoneStreak:`Tag geschafft. Serie: {n} Tage. Weiter so!`,moodStart:`Beginne mit dem leichtesten Schritt. Fünf Minuten genügen.`,moodMid:`Du bist in Bewegung. Noch offen: {n} Schritte.`,
+ownPh:`Eigene Aufgabe für heute hinzufügen`,add:`Hinzufügen`,remove:`Entfernen`,carried:`Übertragen`,
+remindIn:`Erinnerungen: um {t} · anpassen`,remindOff:`Erinnerungen: aus · anpassen`,
+bannerTitle:`Plan abgeschlossen`,bannerText:`Tolle Arbeit! Du kannst einen neuen Plan starten, dieser bleibt in der Liste.`,bannerBtn:`Neuen Plan erstellen`,
+allDays:`Ganzer Plan`,allPlans:`Alle Pläne`,
+srcAI:`Den Plan hat die KI für dein Ziel erstellt.`,srcNoAI:`Die KI ist gerade nicht verfügbar, ein Basisplan wird angezeigt.`,srcBasic:`Das ist ein Basisplan. In Pro schreibt die KI alles ausführlich.`,
+mins:`~{n} Min.`,explain:`Diesen Schritt erklären`,hideExplain:`Erklärung ausblenden`,thinking:`Der Coach denkt nach…`,aiDown:`Die KI ist gerade nicht verfügbar.`,retry:`Das hat nicht geklappt. Versuche es noch einmal.`,
+stats:`Statistik`,statsNote:`Anteil erledigter Schritte pro Tag.`,statsMin:`Etwa {n} Min. Arbeit erledigt.`,
+coach:`KI-Coach`,coachPh:`Frag alles zu deinem Ziel. Zum Beispiel: Was tun, wenn die Motivation fehlt?`,askCoach:`Coach fragen`,adjust:`Plan für mich anpassen`,adjusting:`Die restlichen Tage werden angepasst…`,adjustFail:`Der Plan konnte nicht angepasst werden. Versuche es noch einmal.`,weekly:`Wochenbericht`,
+habits:`Gewohnheiten`,newHabit:`Neue Gewohnheit`,hab1:`Ein Glas Wasser am Morgen`,hab2:`15 Minuten spazieren`,
+focus:`Fokus`,start:`Start`,pause:`Pause`,reset:`Zurücksetzen`,close:`Schließen`,focusDone:`Zeit abgelaufen. Hake den Schritt ab, wenn er fertig ist.`,
+review:`Tagesrückblick`,reviewOpen:`Tag auswerten`,reviewQ:`Wie war der Tag?`,moods:[`Super`,`Okay`,`Schwer`],notePh:`Notiz (optional)`,saveReview:`Rückblick speichern`,
+replies:[`Ein toller Tag! Merk dir, was funktioniert hat, und wiederhole es morgen.`,`Auch ein okayer Tag zählt. Beginne morgen mit dem leichtesten Schritt.`,`Jeder hat schwere Tage. Mach morgen einen kleinen Schritt, das reicht.`],reviewToday:`Rückblick heute: {m}`,
+share:`Plan teilen`,shareTitle:`Plan teilen`,shareHint:`Schick den Text an einen Freund, damit er nachfragt, wie es läuft.`,copy:`Kopieren`,copied:`Kopiert`,
+shareText:`Mein Ziel: {g}\nPlan „{title}“: {a} von {b} Schritten.\nHilf mir dranzubleiben: Frag nach, wie es läuft. Ich nutze „{app}“.`,
+newPlanBtn:`+ Neuer Plan`,plansSummary:`Pläne: {a}, abgeschlossen: {b}. Die App benennt Pläne nach deinem Ziel.`,noPlans:`Noch keine Pläne.`,
+stNew:`Nicht begonnen`,stRun:`Läuft`,stDone:`Abgeschlossen`,stLate:`Frist abgelaufen`,steps:`Schritte: {a} von {b} · {p}%`,dayLbl:`Tag {a} von {b}`,daysCount:`Tage: {n}`,
+open:`Öffnen`,openToday:`Heute öffnen`,del:`Löschen`,delSure:`Wirklich löschen?`,freeLimitNote:`Die kostenlose Version erlaubt bis zu {n} Pläne ({a} von {n}). In Pro gibt es kein Limit.`,
+notifTitle:`Erinnerungen und Einstellungen`,notifSub:`Wähle, wann und wie dich die App an deine Schritte erinnert.`,
+rem:`Erinnerungen`,remSub:`Alle Erinnerungen ein- oder ausschalten`,remTime:`Uhrzeit der Erinnerung`,remTimeSub:`Wir erinnern dich an die Schritte von heute`,eve:`Abendrückblick`,eveSub:`Zweite Erinnerung zum Auswerten des Tages`,
+weekdays:`Wochentage`,tone:`Ton der Nachrichten`,tones:[`Sanft`,`Munter`,`Streng`],upcoming:`Nächste Erinnerungen`,upOff:`Erinnerungen sind aus.`,upNone:`Wähle mindestens einen Wochentag.`,upLabels:[`Schritte für heute`,`Abendrückblick`],
+preview:`So sieht es aus`,showEx:`Beispiel zeigen`,previewPro:`Die KI schreibt den Text im gewählten Ton.`,previewFree:`In der kostenlosen Version kommt der Text aus einer Vorlage. In Pro schreibt ihn die KI im gewählten Ton.`,
+pushNote:`Echte Push-Benachrichtigungen kommen von der installierten App, nicht von einer Seite im Browser. Ab Android 13 fragt die App beim ersten Start nach der Erlaubnis.`,
+allDoneMsg:`Für heute ist alles erledigt. Toller Tag, weiter so!`,tmplLeft:`Heute wartet: {s}. Beginne mit fünf Minuten.`,tmplNone:`Zeit für einen kleinen Schritt zum Ziel. Fünf Minuten genügen.`,eveText:`Werte deinen Tag aus: Halte fest, was geklappt hat, und wähle einen Schritt für morgen.`,
+widgetTitle:`Widget auf dem Startbildschirm`,widgetNote:`So sieht es auf dem Handy aus. Das Widget gibt es nur in der installierten App.`,widgetEmpty:`Erstelle einen Plan, um das Widget zu sehen.`,widgetLeft:`Offen: {n}`,
+accTitle:`Konto und Synchronisierung`,accOff:`Du bist nicht angemeldet. Daten liegen nur auf diesem Gerät.`,accOn:`Du bist angemeldet (Demo). Pläne werden in der Cloud gespeichert.`,accSignIn:`Mit Google anmelden (Demo)`,accSignOut:`Abmelden`,accPro:`Die Synchronisierung zwischen Geräten gehört zu Pro.`,accDemo:`Das ist eine Demo: Echte Anmeldung und Synchronisierung folgen in der App.`,
+whyTitle:`Warum Pro`,
+why:[[`Du musst nicht überlegen, wo du anfängst`,`Du nennst das Ziel, die KI teilt es in Tagesschritte auf, mit Teilaufgaben und Zeit für jeden.`],[`Du gibst nach einem Rückschlag nicht auf`,`Ein paar Tage im Rückstand? „Plan anpassen“ baut den Rest neu auf, ohne Schuldgefühle.`],[`Immer klar, wie es geht`,`„Diesen Schritt erklären“ und der Coach beantworten Fragen direkt im Plan.`],[`Du siehst, was funktioniert`,`Statistik, Gewohnheiten und Wochenbericht helfen dir, im Tempo zu bleiben.`],[`Erinnerungen in deinem Stil`,`Sanfter, munterer oder strenger Ton und ein Abendrückblick.`],[`So viele Pläne, wie du brauchst`,`Sprache, Prüfung, Morgenlauf: Jedes Ziel bekommt einen eigenen Plan.`]],
+coffee:`Pro kostet {p} im Monat, weniger als eine Tasse Kaffee. Jederzeit kündbar.`,
+monthly:`Monatlich`,yearly:`Jährlich, −25%`,billingAria:`Zahlungszeitraum`,per:[`pro Monat`,`pro Jahr`],saveYear:`Etwa $1.50 im Monat`,curTag:`Dein Tarif`,freeName:`Kostenlos`,freeIncl:`was enthalten ist`,
+proFeat:[`Die KI schreibt einen vollständigen, ausführlichen Plan`,`„Schritt erklären“ und KI-Coach`,`„Plan anpassen“ und Wochenbericht`,`Statistik, Gewohnheiten, Synchronisierung`,`Beliebig viele Pläne, bis 14 Tage, bis 3 Schritte pro Tag`,`Zweite Erinnerung und Tonwahl`],
+freeFeat:[`Liste der Schritte für jeden Tag`,`Tagesfokus, Serie, Timer`,`Eigene Aufgaben und automatische Übertragung`,`Bis zu 2 Pläne, je bis 7 Tage`,`Einfache Erinnerungen und Tagesrückblick`,`KI-Plan, Coach, Statistik`],
+subscribe:`Pro holen · {p} {per}`,confirmTxt:`Pro-Abo: {p} {per}.`,confirmNote:`Das ist eine Demo. Es wird nichts abgebucht. In der echten App erscheint hier das Zahlungsfenster von Google Play.`,confirm:`Bestätigen (Demo)`,cancel:`Abbrechen`,
+yourSub:`Dein Abo`,subInfo:`Pro, {p} {per}. Nächste Verlängerung: {d}.`,cancelSub:`Abo kündigen`,pricesNote:`Preise sind Beispiele. Echte Abos werden über Google Play abgeschlossen und dort gekündigt.`,
+phases:[[`Schreibe auf, wie das Ergebnis aussieht`,`In einem Satz. Woran erkennst du, dass das Ziel erreicht ist?`],[`Besorge, was du brauchst`,`Material, Apps, Ort, Zeit. Eine Liste auf einer Seite.`],[`Mach den kleinsten ersten Schritt`,`Fünf Minuten. Hauptsache, du fängst an.`],[`Arbeite an der Hauptsache`,`Ein Block ohne Ablenkung, Handy zur Seite.`],[`Festige das Erreichte`,`Geh zum Gestrigen zurück und verbessere Schwachstellen.`],[`Prüfe deinen Fortschritt`,`Vergleiche mit dem Anfang. Was klappt schon?`],[`Bring es zu Ende`,`Schließe die letzten Reste ab und halte das Ergebnis fest.`]],
+ex:[`300 englische Wörter lernen`,`5 km laufen`,`auf eine Prüfung vorbereiten`,`den Schlaf verbessern`]
+},
+fr:{
+name:`Pas à pas`,demo:`Prototype de démonstration`,tagline:`Écris un grand objectif. Tu obtiens de petites étapes pour chaque jour et des rappels.`,
+tariff:`Offre`,language:`Langue`,tabToday:`Aujourd'hui`,tabPlans:`Plans`,tabSettings:`Réglages`,
+firstPlan:`Ton premier plan`,newPlan:`Nouveau plan`,toPlans:`Vers les plans`,
+subFirst:`Écris un grand objectif. L'application crée un plan et lui donne un nom.`,
+subNext:`Les anciens plans restent dans la liste. L'application choisit elle-même le nom du nouveau.`,
+goalQ:`Quel est ton objectif ?`,goalPh:`Par exemple : apprendre 300 mots d'anglais`,
+daysQ:`En combien de jours ?`,days:`{n} jours`,loadQ:`Combien de temps par jour ?`,load:[`Jusqu'à 20 minutes`,`Environ une heure`,`Deux heures ou plus`],
+remindQ:`À quelle heure te rappeler ?`,next:`Suivant`,back:`Retour`,create:`Créer le plan`,making:`Création du plan…`,makingAI:`L'IA crée le plan…`,stepOf:`Étape {a} sur {b}`,
+limitTitle:`Limite de la version gratuite`,limitText:`La version gratuite permet jusqu'à 2 plans à la fois. Supprime-en un ou passe à Pro : tu y auras autant de plans que tu veux.`,
+myPlans:`Mes plans`,whatPro:`Que donne Pro ?`,
+streakLbl:`jours d'affilée`,count:`{a} étapes sur {b} faites`,goalLine:`Objectif : {g}`,
+focusDay:`Priorité du jour`,dayOf:`Jour {a} sur {b}`,todayWord:`aujourd'hui`,
+moodEmpty:`Rien de prévu pour aujourd'hui. Ajoute ta propre tâche ci-dessous.`,moodDone:`Journée terminée. Bon début, on continue demain.`,moodDoneStreak:`Journée terminée. Série : {n} jours. Continue !`,moodStart:`Commence par l'étape la plus facile. Cinq minutes suffisent.`,moodMid:`Tu avances. Étapes restantes : {n}.`,
+ownPh:`Ajouter ta propre tâche pour aujourd'hui`,add:`Ajouter`,remove:`Retirer`,carried:`Reporté`,
+remindIn:`Rappels : à {t} · régler`,remindOff:`Rappels : désactivés · régler`,
+bannerTitle:`Plan terminé`,bannerText:`Bravo ! Tu peux commencer un nouveau plan, celui-ci reste dans la liste.`,bannerBtn:`Créer un nouveau plan`,
+allDays:`Plan complet`,allPlans:`Tous les plans`,
+srcAI:`Le plan a été écrit par l'IA pour ton objectif.`,srcNoAI:`L'IA est indisponible pour le moment, plan de base affiché.`,srcBasic:`C'est un plan de base. Avec Pro, l'IA détaille tout.`,
+mins:`~{n} min`,explain:`Expliquer cette étape`,hideExplain:`Masquer l'explication`,thinking:`Le coach réfléchit…`,aiDown:`L'IA est indisponible pour le moment.`,retry:`Ça n'a pas marché. Réessaie.`,
+stats:`Statistiques`,statsNote:`Part des étapes terminées par jour.`,statsMin:`Environ {n} min de travail effectuées.`,
+coach:`Coach IA`,coachPh:`Pose ta question sur ton objectif. Par exemple : que faire si je n'ai pas de motivation ?`,askCoach:`Demander au coach`,adjust:`Adapter le plan pour moi`,adjusting:`Adaptation des jours restants…`,adjustFail:`Impossible d'adapter le plan. Réessaie.`,weekly:`Bilan de la semaine`,
+habits:`Habitudes`,newHabit:`Nouvelle habitude`,hab1:`Un verre d'eau le matin`,hab2:`Marche de 15 minutes`,
+focus:`Focus`,start:`Démarrer`,pause:`Pause`,reset:`Réinitialiser`,close:`Fermer`,focusDone:`Temps écoulé. Coche l'étape si elle est terminée.`,
+review:`Bilan du jour`,reviewOpen:`Faire le bilan du jour`,reviewQ:`Comment s'est passée la journée ?`,moods:[`Super`,`Correct`,`Difficile`],notePh:`Note (facultatif)`,saveReview:`Enregistrer le bilan`,
+replies:[`Super journée ! Retiens ce qui a marché et recommence demain.`,`Une journée correcte compte aussi. Demain, commence par l'étape la plus facile.`,`Tout le monde a des jours difficiles. Demain, fais une petite étape, ça suffit.`],reviewToday:`Bilan d'aujourd'hui : {m}`,
+share:`Partager le plan`,shareTitle:`Partager le plan`,shareHint:`Envoie ce texte à un ami pour qu'il te demande où tu en es.`,copy:`Copier`,copied:`Copié`,
+shareText:`Mon objectif : {g}\nPlan « {title} » : {a} étapes sur {b}.\nAide-moi à tenir : demande-moi où j'en suis. J'utilise « {app} ».`,
+newPlanBtn:`+ Nouveau plan`,plansSummary:`Plans : {a}, terminés : {b}. L'application nomme les plans d'après ton objectif.`,noPlans:`Aucun plan pour le moment.`,
+stNew:`Pas commencé`,stRun:`En cours`,stDone:`Terminé`,stLate:`Délai dépassé`,steps:`Étapes : {a} sur {b} · {p}%`,dayLbl:`jour {a} sur {b}`,daysCount:`jours : {n}`,
+open:`Ouvrir`,openToday:`Ouvrir aujourd'hui`,del:`Supprimer`,delSure:`Vraiment supprimer ?`,freeLimitNote:`La version gratuite permet jusqu'à {n} plans ({a} sur {n}). Pro n'a pas de limite.`,
+notifTitle:`Rappels et réglages`,notifSub:`Choisis quand et comment l'application te rappelle tes étapes.`,
+rem:`Rappels`,remSub:`Activer ou désactiver tous les rappels`,remTime:`Heure du rappel`,remTimeSub:`On te rappelle les étapes du jour`,eve:`Bilan du soir`,eveSub:`Deuxième rappel pour faire le bilan de la journée`,
+weekdays:`Jours de la semaine`,tone:`Ton des messages`,tones:[`Doux`,`Dynamique`,`Strict`],upcoming:`Prochains rappels`,upOff:`Les rappels sont désactivés.`,upNone:`Choisis au moins un jour de la semaine.`,upLabels:[`Étapes du jour`,`Bilan du soir`],
+preview:`Aperçu`,showEx:`Voir un exemple`,previewPro:`L'IA écrit le texte dans le ton choisi.`,previewFree:`Dans la version gratuite, le texte vient d'un modèle. Avec Pro, l'IA l'écrit dans le ton choisi.`,
+pushNote:`Les vraies notifications push viennent de l'application installée, pas d'une page dans le navigateur. Sur Android 13 et plus, l'application demande l'autorisation au premier lancement.`,
+allDoneMsg:`Tout est fait pour aujourd'hui. Belle journée, continue !`,tmplLeft:`Aujourd'hui t'attend : {s}. Commence par cinq minutes.`,tmplNone:`C'est le moment de faire un petit pas vers ton objectif. Cinq minutes suffisent.`,eveText:`Fais le bilan de ta journée : note ce qui a marché et choisis une étape pour demain.`,
+widgetTitle:`Widget sur l'écran d'accueil`,widgetNote:`Voici à quoi il ressemblera sur ton téléphone. Le widget n'existe que dans l'application installée.`,widgetEmpty:`Crée un plan pour voir le widget.`,widgetLeft:`Restant : {n}`,
+accTitle:`Compte et synchronisation`,accOff:`Tu n'es pas connecté. Les données restent sur cet appareil.`,accOn:`Tu es connecté (démo). Les plans sont enregistrés dans le cloud.`,accSignIn:`Se connecter avec Google (démo)`,accSignOut:`Se déconnecter`,accPro:`La synchronisation entre appareils fait partie de Pro.`,accDemo:`Ceci est une démo : la vraie connexion et la synchronisation seront ajoutées dans l'application.`,
+whyTitle:`Pourquoi prendre Pro`,
+why:[[`Pas besoin de réfléchir par où commencer`,`Tu donnes l'objectif, l'IA le découpe en étapes quotidiennes, avec sous-tâches et durée pour chacune.`],[`Tu n'abandonnes pas après un écart`,`Quelques jours de retard ? « Adapter le plan » reconstruit le reste, sans culpabilité.`],[`Toujours clair comment faire`,`« Expliquer cette étape » et le coach répondent aux questions directement dans le plan.`],[`Tu vois ce qui marche`,`Statistiques, habitudes et bilan hebdomadaire t'aident à garder le rythme.`],[`Des rappels à ton image`,`Ton doux, dynamique ou strict, et un bilan du soir.`],[`Autant de plans que nécessaire`,`Une langue, un examen, la course du matin : chaque objectif a son propre plan.`]],
+coffee:`Pro coûte {p} par mois, moins qu'une tasse de café. Résiliable à tout moment.`,
+monthly:`Mensuel`,yearly:`Annuel, −25%`,billingAria:`Période de facturation`,per:[`par mois`,`par an`],saveYear:`Environ $1.50 par mois`,curTag:`Ton offre`,freeName:`Gratuit`,freeIncl:`ce qui est inclus`,
+proFeat:[`L'IA écrit un plan complet et détaillé`,`« Expliquer cette étape » et coach IA`,`« Adapter le plan » et bilan hebdomadaire`,`Statistiques, habitudes, synchronisation`,`Plans illimités, jusqu'à 14 jours, jusqu'à 3 étapes par jour`,`Deuxième rappel et choix du ton`],
+freeFeat:[`Liste d'étapes pour chaque jour`,`Priorité du jour, série, minuteur`,`Tâches perso et report automatique`,`Jusqu'à 2 plans, chacun jusqu'à 7 jours`,`Rappels simples et bilan du jour`,`Plan IA, coach, statistiques`],
+subscribe:`Prendre Pro · {p} {per}`,confirmTxt:`Abonnement Pro : {p} {per}.`,confirmNote:`Ceci est une démo. Aucun paiement n'est effectué. Dans la vraie application, la fenêtre de paiement Google Play s'affiche ici.`,confirm:`Confirmer (démo)`,cancel:`Annuler`,
+yourSub:`Ton abonnement`,subInfo:`Pro, {p} {per}. Prochain renouvellement : {d}.`,cancelSub:`Résilier l'abonnement`,pricesNote:`Les prix sont des exemples. Les vrais abonnements se souscrivent et se résilient via Google Play.`,
+phases:[[`Note à quoi ressemble le résultat`,`En une phrase. Comment sauras-tu que l'objectif est atteint ?`],[`Rassemble ce qu'il faut`,`Matériel, applications, lieu, temps. Une liste d'une page.`],[`Fais la plus petite première étape`,`Cinq minutes. L'important est de commencer.`],[`Travaille sur l'essentiel`,`Un bloc sans distraction, téléphone de côté.`],[`Consolide ce qui est fait`,`Reviens sur hier et corrige les points faibles.`],[`Vérifie ta progression`,`Compare avec le début. Qu'est-ce qui marche déjà ?`],[`Va jusqu'au bout`,`Termine les derniers détails et note le résultat.`]],
+ex:[`apprendre 300 mots d'anglais`,`courir 5 km`,`préparer un examen`,`améliorer mon sommeil`]
+},
+es:{
+name:`Paso a paso`,demo:`Prototipo de demostración`,tagline:`Escribe una gran meta. Recibirás pequeños pasos para cada día y recordatorios.`,
+tariff:`Plan`,language:`Idioma`,tabToday:`Hoy`,tabPlans:`Planes`,tabSettings:`Ajustes`,
+firstPlan:`Tu primer plan`,newPlan:`Nuevo plan`,toPlans:`A los planes`,
+subFirst:`Escribe una gran meta. La app creará un plan y le pondrá nombre.`,
+subNext:`Los planes anteriores se quedan en la lista. La app le pondrá nombre al nuevo.`,
+goalQ:`¿Cuál es tu meta?`,goalPh:`Por ejemplo: aprender 300 palabras de inglés`,
+daysQ:`¿En cuántos días?`,days:`{n} días`,loadQ:`¿Cuánto tiempo al día?`,load:[`Hasta 20 minutos`,`Alrededor de una hora`,`Dos horas o más`],
+remindQ:`¿A qué hora te recordamos?`,next:`Siguiente`,back:`Atrás`,create:`Crear plan`,making:`Creando el plan…`,makingAI:`La IA está creando el plan…`,stepOf:`Paso {a} de {b}`,
+limitTitle:`Límite de la versión gratuita`,limitText:`La versión gratuita permite hasta 2 planes a la vez. Elimina uno o consigue Pro: allí puedes tener tantos planes como quieras.`,
+myPlans:`Mis planes`,whatPro:`¿Qué ofrece Pro?`,
+streakLbl:`días seguidos`,count:`{a} de {b} pasos hechos`,goalLine:`Meta: {g}`,
+focusDay:`Foco del día`,dayOf:`Día {a} de {b}`,todayWord:`hoy`,
+moodEmpty:`Aún no hay nada para hoy. Añade tu propia tarea abajo.`,moodDone:`Día completado. Buen comienzo, mañana seguimos.`,moodDoneStreak:`Día completado. Racha: {n} días. ¡Sigue así!`,moodStart:`Empieza por el paso más fácil. Bastan cinco minutos.`,moodMid:`Ya avanzas. Pasos restantes: {n}.`,
+ownPh:`Añadir tu propia tarea para hoy`,add:`Añadir`,remove:`Quitar`,carried:`Trasladado`,
+remindIn:`Recordatorios: a las {t} · ajustar`,remindOff:`Recordatorios: desactivados · ajustar`,
+bannerTitle:`Plan completado`,bannerText:`¡Buen trabajo! Puedes empezar un plan nuevo y este se queda en la lista.`,bannerBtn:`Crear un plan nuevo`,
+allDays:`Plan completo`,allPlans:`Todos los planes`,
+srcAI:`El plan lo escribió la IA para tu meta.`,srcNoAI:`La IA no está disponible ahora, se muestra un plan básico.`,srcBasic:`Este es un plan básico. En Pro, la IA lo detalla todo.`,
+mins:`~{n} min`,explain:`Explicar este paso`,hideExplain:`Ocultar explicación`,thinking:`El coach está pensando…`,aiDown:`La IA no está disponible ahora.`,retry:`No salió bien. Inténtalo de nuevo.`,
+stats:`Estadísticas`,statsNote:`Porcentaje de pasos completados por día.`,statsMin:`Unos {n} min de trabajo hechos.`,
+coach:`Coach de IA`,coachPh:`Pregunta lo que quieras sobre tu meta. Por ejemplo: ¿qué hago si no tengo motivación?`,askCoach:`Preguntar al coach`,adjust:`Ajustar el plan para mí`,adjusting:`Ajustando los días restantes…`,adjustFail:`No se pudo ajustar el plan. Inténtalo de nuevo.`,weekly:`Informe semanal`,
+habits:`Hábitos`,newHabit:`Nuevo hábito`,hab1:`Un vaso de agua por la mañana`,hab2:`Paseo de 15 minutos`,
+focus:`Foco`,start:`Iniciar`,pause:`Pausa`,reset:`Reiniciar`,close:`Cerrar`,focusDone:`Se acabó el tiempo. Marca el paso si está terminado.`,
+review:`Resumen del día`,reviewOpen:`Hacer el resumen del día`,reviewQ:`¿Cómo fue el día?`,moods:[`Genial`,`Normal`,`Difícil`],notePh:`Nota (opcional)`,saveReview:`Guardar resumen`,
+replies:[`¡Gran día! Recuerda lo que funcionó y repítelo mañana.`,`Un día normal también cuenta. Mañana empieza por el paso más fácil.`,`Todos tenemos días difíciles. Mañana da un pequeño paso y es suficiente.`],reviewToday:`Resumen de hoy: {m}`,
+share:`Compartir plan`,shareTitle:`Compartir plan`,shareHint:`Envía este texto a un amigo para que te pregunte cómo vas.`,copy:`Copiar`,copied:`Copiado`,
+shareText:`Mi meta: {g}\nPlan «{title}»: {a} de {b} pasos.\nAyúdame a no abandonar: pregúntame cómo voy. Uso «{app}».`,
+newPlanBtn:`+ Nuevo plan`,plansSummary:`Planes: {a}, completados: {b}. La app pone nombre a los planes según tu meta.`,noPlans:`Todavía no hay planes.`,
+stNew:`Sin empezar`,stRun:`En curso`,stDone:`Completado`,stLate:`Plazo vencido`,steps:`Pasos: {a} de {b} · {p}%`,dayLbl:`día {a} de {b}`,daysCount:`días: {n}`,
+open:`Abrir`,openToday:`Abrir hoy`,del:`Eliminar`,delSure:`¿Eliminar de verdad?`,freeLimitNote:`La versión gratuita permite hasta {n} planes ({a} de {n}). Pro no tiene límite.`,
+notifTitle:`Recordatorios y ajustes`,notifSub:`Elige cuándo y cómo la app te recuerda tus pasos.`,
+rem:`Recordatorios`,remSub:`Activar o desactivar todos`,remTime:`Hora del recordatorio`,remTimeSub:`Te recordamos los pasos de hoy`,eve:`Resumen de la noche`,eveSub:`Un segundo recordatorio para revisar el día`,
+weekdays:`Días de la semana`,tone:`Tono de los mensajes`,tones:[`Suave`,`Animado`,`Estricto`],upcoming:`Próximos recordatorios`,upOff:`Los recordatorios están desactivados.`,upNone:`Elige al menos un día de la semana.`,upLabels:[`Pasos de hoy`,`Resumen de la noche`],
+preview:`Cómo se verá`,showEx:`Ver un ejemplo`,previewPro:`La IA escribe el texto en el tono elegido.`,previewFree:`En la versión gratuita el texto sale de una plantilla. En Pro lo escribe la IA en el tono elegido.`,
+pushNote:`Las notificaciones push reales llegan desde la app instalada, no desde una página del navegador. En Android 13 o superior, la app pide permiso en el primer inicio.`,
+allDoneMsg:`Todo hecho por hoy. ¡Buen día, sigue así!`,tmplLeft:`Hoy te espera: {s}. Empieza con cinco minutos.`,tmplNone:`Es hora de dar un pequeño paso hacia tu meta. Bastan cinco minutos.`,eveText:`Revisa tu día: anota lo que funcionó y elige un paso para mañana.`,
+widgetTitle:`Widget en la pantalla de inicio`,widgetNote:`Así se verá en tu teléfono. El widget solo existe en la app instalada.`,widgetEmpty:`Crea un plan para ver el widget.`,widgetLeft:`Quedan: {n}`,
+accTitle:`Cuenta y sincronización`,accOff:`No has iniciado sesión. Los datos se guardan solo en este dispositivo.`,accOn:`Has iniciado sesión (demo). Los planes se guardan en la nube.`,accSignIn:`Iniciar sesión con Google (demo)`,accSignOut:`Cerrar sesión`,accPro:`La sincronización entre dispositivos forma parte de Pro.`,accDemo:`Esto es una demo: el inicio de sesión y la sincronización reales se añadirán en la app.`,
+whyTitle:`Por qué elegir Pro`,
+why:[[`No tienes que pensar por dónde empezar`,`Dices la meta y la IA la divide en pasos diarios, con subtareas y tiempo para cada uno.`],[`No abandonas si te desvías`,`¿Te retrasaste unos días? «Ajustar el plan» reconstruye lo que queda, sin culpa.`],[`Siempre claro cómo hacerlo`,`«Explicar este paso» y el coach responden preguntas dentro del propio plan.`],[`Ves lo que funciona`,`Estadísticas, hábitos e informe semanal te ayudan a mantener el ritmo.`],[`Recordatorios a tu estilo`,`Tono suave, animado o estricto y un resumen de la noche.`],[`Tantos planes como necesites`,`Un idioma, un examen, correr por la mañana: cada meta tiene su propio plan.`]],
+coffee:`Pro cuesta {p} al mes, menos que una taza de café. Cancela cuando quieras.`,
+monthly:`Mensual`,yearly:`Anual, −25%`,billingAria:`Periodo de pago`,per:[`al mes`,`al año`],saveYear:`Unos $1.50 al mes`,curTag:`Tu plan`,freeName:`Gratis`,freeIncl:`qué incluye`,
+proFeat:[`La IA escribe un plan completo y detallado`,`«Explicar este paso» y coach de IA`,`«Ajustar el plan» e informe semanal`,`Estadísticas, hábitos, sincronización`,`Planes ilimitados, hasta 14 días, hasta 3 pasos al día`,`Segundo recordatorio y elección de tono`],
+freeFeat:[`Lista de pasos para cada día`,`Foco del día, racha, temporizador`,`Tareas propias y traslado automático`,`Hasta 2 planes, cada uno de hasta 7 días`,`Recordatorios simples y resumen del día`,`Plan de IA, coach, estadísticas`],
+subscribe:`Conseguir Pro · {p} {per}`,confirmTxt:`Suscripción Pro: {p} {per}.`,confirmNote:`Esto es una demo. No se cobra nada. En la app real aquí aparece la ventana de pago de Google Play.`,confirm:`Confirmar (demo)`,cancel:`Cancelar`,
+yourSub:`Tu suscripción`,subInfo:`Pro, {p} {per}. Próxima renovación: {d}.`,cancelSub:`Cancelar suscripción`,pricesNote:`Los precios son de ejemplo. Las suscripciones reales se contratan y se cancelan en Google Play.`,
+phases:[[`Escribe cómo se ve el resultado`,`En una frase. ¿Cómo sabrás que la meta está cumplida?`],[`Reúne lo necesario`,`Materiales, apps, lugar, tiempo. Una lista de una página.`],[`Da el paso inicial más pequeño`,`Cinco minutos. Lo importante es empezar.`],[`Trabaja en lo principal`,`Un bloque sin distracciones, el móvil a un lado.`],[`Afianza lo hecho`,`Vuelve a lo de ayer y corrige los puntos débiles.`],[`Revisa tu progreso`,`Compara con el inicio. ¿Qué ya funciona?`],[`Llévalo hasta el final`,`Cierra los últimos cabos y anota el resultado.`]],
+ex:[`aprender 300 palabras de inglés`,`correr 5 km`,`preparar un examen`,`mejorar mi sueño`]
+},
+ja:{
+name:`一歩ずつ`,demo:`デモ版`,tagline:`大きな目標を書くと、毎日の小さなステップとリマインダーが届きます。`,
+tariff:`プラン`,language:`言語`,tabToday:`今日`,tabPlans:`プラン一覧`,tabSettings:`設定`,
+firstPlan:`最初のプラン`,newPlan:`新しいプラン`,toPlans:`プラン一覧へ`,
+subFirst:`大きな目標を書いてください。アプリがプランを作り、名前も付けます。`,
+subNext:`これまでのプランは一覧に残ります。新しいプランの名前はアプリが付けます。`,
+goalQ:`目標は何ですか？`,goalPh:`例：英単語を300個覚える`,
+daysQ:`何日で達成しますか？`,days:`{n}日`,loadQ:`1日に使える時間は？`,load:[`20分まで`,`約1時間`,`2時間以上`],
+remindQ:`何時にお知らせしますか？`,next:`次へ`,back:`戻る`,create:`プランを作成`,making:`プランを作成中…`,makingAI:`AIがプランを作成中…`,stepOf:`ステップ {a}/{b}`,
+limitTitle:`無料版の上限`,limitText:`無料版では同時に2つまでプランを作れます。どれかを削除するか、Proにすると何個でも作れます。`,
+myPlans:`マイプラン`,whatPro:`Proでできること`,
+streakLbl:`日連続`,count:`{b}ステップ中{a}ステップ完了`,goalLine:`目標：{g}`,
+focusDay:`今日のフォーカス`,dayOf:`{a}日目（全{b}日）`,todayWord:`今日`,
+moodEmpty:`今日はまだ何もありません。下に自分のタスクを追加しましょう。`,moodDone:`今日は完了です。いいスタートでした。明日も続けましょう。`,moodDoneStreak:`今日は完了です。{n}日連続です。この調子で！`,moodStart:`いちばん簡単なステップから始めましょう。5分で十分です。`,moodMid:`順調に進んでいます。残り{n}ステップ。`,
+ownPh:`今日の自分のタスクを追加`,add:`追加`,remove:`削除`,carried:`持ち越し`,
+remindIn:`リマインダー：{t} · 設定`,remindOff:`リマインダー：オフ · 設定`,
+bannerTitle:`プラン完了`,bannerText:`お疲れさまでした！新しいプランを始められます。このプランは一覧に残ります。`,bannerBtn:`新しいプランを作る`,
+allDays:`プラン全体`,allPlans:`すべてのプラン`,
+srcAI:`あなたの目標に合わせてAIが作成したプランです。`,srcNoAI:`現在AIを利用できないため、基本プランを表示しています。`,srcBasic:`基本プランです。ProではAIが詳しく作成します。`,
+mins:`~{n}分`,explain:`このステップを説明`,hideExplain:`説明を隠す`,thinking:`コーチが考え中…`,aiDown:`現在AIを利用できません。`,retry:`うまくいきませんでした。もう一度お試しください。`,
+stats:`統計`,statsNote:`日ごとの完了ステップの割合です。`,statsMin:`約{n}分の作業を完了しました。`,
+coach:`AIコーチ`,coachPh:`目標について何でも聞いてください。例：やる気が出ないときは？`,askCoach:`コーチに聞く`,adjust:`プランを調整する`,adjusting:`残りの日を調整中…`,adjustFail:`プランを調整できませんでした。もう一度お試しください。`,weekly:`週間レポート`,
+habits:`習慣`,newHabit:`新しい習慣`,hab1:`朝に水を一杯`,hab2:`15分の散歩`,
+focus:`集中`,start:`開始`,pause:`一時停止`,reset:`リセット`,close:`閉じる`,focusDone:`時間です。終わったらステップにチェックを入れましょう。`,
+review:`1日の振り返り`,reviewOpen:`今日を振り返る`,reviewQ:`今日はどうでしたか？`,moods:[`最高`,`まあまあ`,`大変`],notePh:`メモ（任意）`,saveReview:`振り返りを保存`,
+replies:[`いい一日でした！うまくいったことを覚えて、明日も続けましょう。`,`まあまあの日も大切です。明日はいちばん簡単なステップから始めましょう。`,`誰にでも大変な日はあります。明日は小さな一歩だけで十分です。`],reviewToday:`今日の振り返り：{m}`,
+share:`プランを共有`,shareTitle:`プランを共有`,shareHint:`このテキストを友達に送って、調子を聞いてもらいましょう。`,copy:`コピー`,copied:`コピーしました`,
+shareText:`私の目標：{g}\nプラン「{title}」：{b}ステップ中{a}ステップ完了。\n続けられるように、調子はどうか聞いてください。「{app}」を使っています。`,
+newPlanBtn:`+ 新しいプラン`,plansSummary:`プラン数：{a}、完了：{b}。名前は目標に合わせてアプリが付けます。`,noPlans:`まだプランがありません。`,
+stNew:`未着手`,stRun:`進行中`,stDone:`完了`,stLate:`期限切れ`,steps:`ステップ：{a}/{b} · {p}%`,dayLbl:`{a}日目（全{b}日）`,daysCount:`{n}日間`,
+open:`開く`,openToday:`今日を開く`,del:`削除`,delSure:`本当に削除しますか？`,freeLimitNote:`無料版は最大{n}プランまで（{a}/{n}）。Proなら無制限です。`,
+notifTitle:`リマインダーと設定`,notifSub:`ステップのお知らせ時間と方法を選びます。`,
+rem:`リマインダー`,remSub:`すべてのオン・オフ`,remTime:`お知らせ時刻`,remTimeSub:`今日のステップをお知らせします`,eve:`夜の振り返り`,eveSub:`1日を振り返る2回目のお知らせ`,
+weekdays:`曜日`,tone:`メッセージのトーン`,tones:[`やさしい`,`元気`,`きびしめ`],upcoming:`次のリマインダー`,upOff:`リマインダーはオフです。`,upNone:`曜日を1つ以上選んでください。`,upLabels:[`今日のステップ`,`夜の振り返り`],
+preview:`表示イメージ`,showEx:`例を見る`,previewPro:`選んだトーンでAIが文章を作ります。`,previewFree:`無料版ではテンプレートの文章です。ProではAIが選んだトーンで作ります。`,
+pushNote:`本物のプッシュ通知は、ブラウザのページではなくインストールしたアプリから届きます。Android 13以降では、初回起動時に許可を求めます。`,
+allDoneMsg:`今日はすべて完了です。いい一日でした！`,tmplLeft:`今日の予定：{s}。まず5分から始めましょう。`,tmplNone:`目標に向けて小さな一歩を踏み出しましょう。5分で十分です。`,eveText:`1日を振り返りましょう。うまくいったことを書き、明日の一歩を決めます。`,
+widgetTitle:`ホーム画面のウィジェット`,widgetNote:`スマホではこのように表示されます。ウィジェットはインストールしたアプリでのみ使えます。`,widgetEmpty:`プランを作るとウィジェットが表示されます。`,widgetLeft:`残り：{n}`,
+accTitle:`アカウントと同期`,accOff:`ログインしていません。データはこの端末にのみ保存されます。`,accOn:`ログイン中（デモ）。プランはクラウドに保存されます。`,accSignIn:`Googleでログイン（デモ）`,accSignOut:`ログアウト`,accPro:`端末間の同期はProに含まれます。`,accDemo:`これはデモです。実際のログインと同期はアプリで対応します。`,
+whyTitle:`Proをおすすめする理由`,
+why:[[`何から始めるか悩まない`,`目標を伝えるだけで、AIがサブタスクと所要時間つきで毎日のステップに分けます。`],[`つまずいても続けられる`,`数日遅れても「プランを調整」で残りを組み直します。自分を責める必要はありません。`],[`やり方がいつも分かる`,`「このステップを説明」とコーチが、プランの中で質問に答えます。`],[`成果が見える`,`統計、習慣、週間レポートでペースを保てます。`],[`自分に合ったリマインダー`,`やさしい・元気・きびしめのトーンと、夜の振り返り。`],[`必要なだけプランを作れる`,`語学、試験、朝のランニング。目標ごとに専用のプランを持てます。`]],
+coffee:`Proは月額{p}。コーヒー1杯より安い金額です。いつでも解約できます。`,
+monthly:`月額`,yearly:`年額（25%オフ）`,billingAria:`支払い期間`,per:[`月`,`年`],saveYear:`月あたり約$1.50`,curTag:`現在のプラン`,freeName:`無料`,freeIncl:`含まれる機能`,
+proFeat:[`AIが詳しい完全なプランを作成`,`「このステップを説明」とAIコーチ`,`「プランを調整」と週間レポート`,`統計・習慣・同期`,`プラン数無制限、最長14日、1日最大3ステップ`,`2回目のリマインダーとトーン選択`],
+freeFeat:[`毎日のステップ一覧`,`今日のフォーカス・連続日数・タイマー`,`自分のタスクと自動持ち越し`,`最大2プラン、各7日まで`,`かんたんなリマインダーと1日の振り返り`,`AIプラン・コーチ・統計`],
+subscribe:`Proにする · {p}/{per}`,confirmTxt:`Pro購読：{p}/{per}。`,confirmNote:`これはデモです。料金は発生しません。実際のアプリではGoogle Playの支払い画面が表示されます。`,confirm:`確認（デモ）`,cancel:`キャンセル`,
+yourSub:`ご利用中の購読`,subInfo:`Pro、{p}/{per}。次回更新：{d}。`,cancelSub:`購読を解約`,pricesNote:`価格は例です。実際の購読と解約はGoogle Playで行います。`,
+phases:[[`成果のイメージを書く`,`1文で。目標達成をどう判断しますか？`],[`必要なものをそろえる`,`教材、アプリ、場所、時間。1ページのリストにします。`],[`最初の小さな一歩を踏み出す`,`5分で十分です。始めることが大切です。`],[`メインの作業を進める`,`邪魔のない1ブロック。スマホは脇に置きます。`],[`やったことを定着させる`,`昨日の内容に戻って弱い部分を直します。`],[`進み具合を確認する`,`最初と比べて、何ができるようになりましたか？`],[`最後までやり切る`,`残りを片づけて、結果を記録します。`]],
+ex:[`英単語を300個覚える`,`5km走る`,`試験の準備をする`,`睡眠を整える`]
+},
+zh:{
+name:`一步一步`,demo:`演示原型`,tagline:`写下一个大目标，每天都会得到小步骤和提醒。`,
+tariff:`套餐`,language:`语言`,tabToday:`今天`,tabPlans:`计划`,tabSettings:`设置`,
+firstPlan:`你的第一个计划`,newPlan:`新计划`,toPlans:`返回计划`,
+subFirst:`写下一个大目标，应用会自动生成计划并起名字。`,
+subNext:`旧计划会保留在列表中，新计划的名字由应用自动起。`,
+goalQ:`你的目标是什么？`,goalPh:`例如：学会300个英语单词`,
+daysQ:`计划多少天完成？`,days:`{n}天`,loadQ:`每天有多少时间？`,load:[`最多20分钟`,`大约一小时`,`两小时以上`],
+remindQ:`几点提醒你？`,next:`下一步`,back:`返回`,create:`生成计划`,making:`正在生成计划…`,makingAI:`AI正在生成计划…`,stepOf:`第{a}步，共{b}步`,
+limitTitle:`免费版上限`,limitText:`免费版最多同时有2个计划。删除一个，或升级到Pro，Pro可以创建任意数量的计划。`,
+myPlans:`我的计划`,whatPro:`Pro有什么功能？`,
+streakLbl:`天连续`,count:`已完成{a}/{b}个步骤`,goalLine:`目标：{g}`,
+focusDay:`今日重点`,dayOf:`第{a}天，共{b}天`,todayWord:`今天`,
+moodEmpty:`今天还没有任务。在下方添加你自己的任务。`,moodDone:`今天完成了。开了个好头，明天继续。`,moodDoneStreak:`今天完成了。已连续{n}天，继续保持！`,moodStart:`从最简单的步骤开始吧，五分钟就够了。`,moodMid:`你已经在行动了。还剩{n}个步骤。`,
+ownPh:`添加今天的自定义任务`,add:`添加`,remove:`移除`,carried:`已顺延`,
+remindIn:`提醒：{t} · 设置`,remindOff:`提醒：已关闭 · 设置`,
+bannerTitle:`计划已完成`,bannerText:`做得很棒！可以开始新计划，这个计划会保留在列表中。`,bannerBtn:`创建新计划`,
+allDays:`完整计划`,allPlans:`所有计划`,
+srcAI:`这是AI根据你的目标生成的计划。`,srcNoAI:`AI暂时不可用，显示基础计划。`,srcBasic:`这是基础计划。升级Pro后，AI会写出详细内容。`,
+mins:`~{n}分钟`,explain:`解释这一步`,hideExplain:`收起解释`,thinking:`教练正在思考…`,aiDown:`AI暂时不可用。`,retry:`没有成功，请再试一次。`,
+stats:`统计`,statsNote:`每天已完成步骤的比例。`,statsMin:`已完成约{n}分钟的工作。`,
+coach:`AI教练`,coachPh:`关于目标，想问什么都可以。例如：没有动力怎么办？`,askCoach:`问教练`,adjust:`为我调整计划`,adjusting:`正在调整剩余的天数…`,adjustFail:`未能调整计划，请再试一次。`,weekly:`每周报告`,
+habits:`习惯`,newHabit:`新习惯`,hab1:`早上喝一杯水`,hab2:`散步15分钟`,
+focus:`专注`,start:`开始`,pause:`暂停`,reset:`重置`,close:`关闭`,focusDone:`时间到。如果这一步完成了，请勾选它。`,
+review:`每日复盘`,reviewOpen:`复盘今天`,reviewQ:`今天过得怎么样？`,moods:[`很棒`,`还行`,`很难`],notePh:`备注（可选）`,saveReview:`保存复盘`,
+replies:[`今天很棒！记住哪些做法有效，明天继续。`,`还行的一天也算数。明天从最简单的一步开始。`,`每个人都有艰难的日子。明天只做一小步就够了。`],reviewToday:`今天的复盘：{m}`,
+share:`分享计划`,shareTitle:`分享计划`,shareHint:`把这段文字发给朋友，让他来问问你进展如何。`,copy:`复制`,copied:`已复制`,
+shareText:`我的目标：{g}\n计划“{title}”：已完成{a}/{b}个步骤。\n帮我坚持下去：问问我进展如何。我在用“{app}”。`,
+newPlanBtn:`+ 新计划`,plansSummary:`计划数：{a}，已完成：{b}。计划名称由应用根据你的目标起。`,noPlans:`还没有计划。`,
+stNew:`未开始`,stRun:`进行中`,stDone:`已完成`,stLate:`已逾期`,steps:`步骤：{a}/{b} · {p}%`,dayLbl:`第{a}天，共{b}天`,daysCount:`共{n}天`,
+open:`打开`,openToday:`打开今天`,del:`删除`,delSure:`确定删除？`,freeLimitNote:`免费版最多{n}个计划（{a}/{n}）。Pro不限数量。`,
+notifTitle:`提醒与设置`,notifSub:`选择应用何时、以何种方式提醒你完成步骤。`,
+rem:`提醒`,remSub:`开启或关闭所有提醒`,remTime:`提醒时间`,remTimeSub:`提醒你今天的步骤`,eve:`晚间复盘`,eveSub:`第二次提醒，用来回顾这一天`,
+weekdays:`星期`,tone:`消息语气`,tones:[`温和`,`活力`,`严格`],upcoming:`接下来的提醒`,upOff:`提醒已关闭。`,upNone:`请至少选择一天。`,upLabels:[`今天的步骤`,`晚间复盘`],
+preview:`效果预览`,showEx:`查看示例`,previewPro:`AI会以你选择的语气撰写文字。`,previewFree:`免费版的文字来自模板。Pro中由AI以你选择的语气撰写。`,
+pushNote:`真正的推送通知来自已安装的应用，而不是浏览器中的页面。在Android 13及以上，应用首次启动时会请求权限。`,
+allDoneMsg:`今天的事都做完了。很棒，继续保持！`,tmplLeft:`今天等着你的是：{s}。先从五分钟开始。`,tmplNone:`该朝目标迈出一小步了，五分钟就够。`,eveText:`回顾今天：记下有效的做法，并为明天选一个步骤。`,
+widgetTitle:`主屏幕小组件`,widgetNote:`在手机上会是这样显示。小组件只在已安装的应用中提供。`,widgetEmpty:`创建计划后即可看到小组件。`,widgetLeft:`剩余：{n}`,
+accTitle:`账号与同步`,accOff:`你尚未登录。数据只保存在这台设备上。`,accOn:`已登录（演示）。计划保存在云端。`,accSignIn:`使用Google登录（演示）`,accSignOut:`退出登录`,accPro:`多设备同步包含在Pro中。`,accDemo:`这是演示：真正的登录和同步将在应用中实现。`,
+whyTitle:`为什么选择Pro`,
+why:[[`不用想从哪里开始`,`你说出目标，AI就把它拆成每天的步骤，并给出子任务和所需时间。`],[`落后了也不会放弃`,`落下几天？“调整计划”会重新安排剩下的部分，不必自责。`],[`随时知道怎么做`,`“解释这一步”和教练会在计划里直接回答你的问题。`],[`看得见进步`,`统计、习惯和每周报告帮助你保持节奏。`],[`符合你风格的提醒`,`温和、活力或严格的语气，外加晚间复盘。`],[`需要多少计划就有多少`,`语言、考试、晨跑：每个目标都有自己的计划。`]],
+coffee:`Pro每月{p}，比一杯咖啡还便宜。随时可以取消。`,
+monthly:`按月`,yearly:`按年，省25%`,billingAria:`付款周期`,per:[`每月`,`每年`],saveYear:`约合每月$1.50`,curTag:`当前套餐`,freeName:`免费`,freeIncl:`包含内容`,
+proFeat:[`AI撰写完整详细的计划`,`“解释这一步”和AI教练`,`“调整计划”和每周报告`,`统计、习惯、同步`,`计划数量不限，最长14天，每天最多3个步骤`,`第二次提醒和语气选择`],
+freeFeat:[`每天的步骤清单`,`今日重点、连续天数、计时器`,`自定义任务和自动顺延`,`最多2个计划，每个最长7天`,`简单提醒和每日复盘`,`AI计划、教练、统计`],
+subscribe:`开通Pro · {p}/{per}`,confirmTxt:`Pro订阅：{p}/{per}。`,confirmNote:`这是演示，不会扣款。在真实应用中，这里会出现Google Play的支付窗口。`,confirm:`确认（演示）`,cancel:`取消`,
+yourSub:`你的订阅`,subInfo:`Pro，{p}/{per}。下次续订：{d}。`,cancelSub:`取消订阅`,pricesNote:`价格仅为示例。真实订阅通过Google Play购买和取消。`,
+phases:[[`写下成果的样子`,`用一句话说明。怎样算达成目标？`],[`准备好所需的东西`,`资料、应用、地点、时间。列成一页清单。`],[`迈出最小的第一步`,`五分钟就好，重要的是开始。`],[`专注主要工作`,`不受打扰的一段时间，把手机放到一边。`],[`巩固已做的内容`,`回顾昨天的内容，改进薄弱处。`],[`检查进展`,`和开始时对比，哪些已经做到了？`],[`坚持到最后`,`收尾剩下的小事，并记录成果。`]],
+ex:[`学会300个英语单词`,`跑5公里`,`备考一场考试`,`调整睡眠`]
+}
+};
+
+var I18N_ADD={
+ru:{
+subFirst:`Одна цель для начала. Остальное приложение сделает само: план, шаги и напоминания.`,
+edit:`Изменить`,save:`Сохранить`,moveTo:`Перенести`,stepTitle:`Название шага`,stepNote:`Заметка к шагу`,addSub:`Добавить подшаг`,
+wkend:`Другое время в выходные`,wkendSub:`В субботу и воскресенье напоминание придёт позже.`,
+quiet:`Тихие часы`,quietSub:`В это время напоминания не приходят, они сдвигаются на утро.`,qFrom:`С`,qTo:`До`,
+photo:`План по фото`,photoBusy:`Смотрю фото…`,photoFail:`Не получилось прочитать фото. Попробуй другое или напиши цель.`,photoHint:`Сфотографируй страницу учебника, список дел или заметку, и я предложу цель.`,
+smartT:`Умное время напоминания`,smartBtn:`Применить`,smartNoData:`Нужно хотя бы 5 отмеченных шагов, чтобы понять, когда тебе удобнее всего.`,smartSuggest:`Обычно ты отмечаешь шаги около этого времени ({r} отметок). Лучшее время для напоминания: {t}.`,
+voice:`Сказать голосом`,voiceStop:`Остановить запись`,
+actDone:`Готово`,actLater:`Позже`,actSnooze:`Напомню через час.`,actNote:`В настоящем приложении эти кнопки будут прямо в уведомлении: можно отметить шаг, не открывая приложение.`,actMarked:`Отмечено: {s}`,
+achTitle:`Достижения`,ach:[`Серия 3 дня`,`Серия 7 дней`,`Серия 30 дней`,`Серия 100 дней`,`10 шагов`,`50 шагов`,`100 шагов`,`Первый план завершён`],
+freezeInfo:`Заморозка серии: один пропущенный день не обнулит серию. Осталось в этом месяце: {n}.`,freezeFree:`В Pro есть заморозка серии: пропущенный день не обнулит её.`,freezeLbl:`заморозок: {n}`,
+calBtn:`В календарь (.ics)`,calDone:`Файл календаря готов`,calNone:`Нет невыполненных шагов для календаря`,
+rateTitle:`Тебе нравится приложение?`,rateText:`Уже {n} дней подряд. Оцени приложение, это поможет другим найти его.`,rateBtn:`Оценить`,rateLater:`Позже`,rateThanks:`Спасибо! Это очень важно.`
+},
+uk:{
+subFirst:`Одна мета для початку. Решту застосунок зробить сам: план, кроки й нагадування.`,
+edit:`Змінити`,save:`Зберегти`,moveTo:`Перенести`,stepTitle:`Назва кроку`,stepNote:`Нотатка до кроку`,addSub:`Додати підкрок`,
+wkend:`Інший час на вихідних`,wkendSub:`У суботу й неділю нагадування прийде пізніше.`,
+quiet:`Тихі години`,quietSub:`У цей час нагадування не надходять, вони зсуваються на ранок.`,qFrom:`З`,qTo:`До`,
+photo:`План за фото`,photoBusy:`Дивлюся фото…`,photoFail:`Не вдалося прочитати фото. Спробуй інше або напиши мету.`,photoHint:`Сфотографуй сторінку підручника, список справ або нотатку, і я запропоную мету.`,
+smartT:`Розумний час нагадування`,smartBtn:`Застосувати`,smartNoData:`Потрібно щонайменше 5 позначених кроків, щоб зрозуміти, коли тобі найзручніше.`,smartSuggest:`Зазвичай ти позначаєш кроки приблизно в цей час ({r} позначок). Найкращий час для нагадування: {t}.`,
+voice:`Сказати голосом`,voiceStop:`Зупинити запис`,
+actDone:`Готово`,actLater:`Пізніше`,actSnooze:`Нагадаю за годину.`,actNote:`У справжньому застосунку ці кнопки будуть просто в сповіщенні: можна позначити крок, не відкриваючи застосунок.`,actMarked:`Позначено: {s}`,
+achTitle:`Досягнення`,ach:[`Серія 3 дні`,`Серія 7 днів`,`Серія 30 днів`,`Серія 100 днів`,`10 кроків`,`50 кроків`,`100 кроків`,`Перший план завершено`],
+freezeInfo:`Заморозка серії: один пропущений день не обнулить серію. Залишилось цього місяця: {n}.`,freezeFree:`У Pro є заморозка серії: пропущений день не обнулить її.`,freezeLbl:`заморозок: {n}`,
+calBtn:`У календар (.ics)`,calDone:`Файл календаря готовий`,calNone:`Немає невиконаних кроків для календаря`,
+rateTitle:`Тобі подобається застосунок?`,rateText:`Уже {n} днів поспіль. Оціни застосунок, це допоможе іншим його знайти.`,rateBtn:`Оцінити`,rateLater:`Пізніше`,rateThanks:`Дякуємо! Це дуже важливо.`
+},
+en:{
+subFirst:`One goal to start. The app does the rest: the plan, the steps and the reminders.`,
+edit:`Edit`,save:`Save`,moveTo:`Move to`,stepTitle:`Step title`,stepNote:`Note for the step`,addSub:`Add a sub-step`,
+wkend:`Different time on weekends`,wkendSub:`On Saturday and Sunday the reminder comes later.`,
+quiet:`Quiet hours`,quietSub:`No reminders during this time; they move to the morning.`,qFrom:`From`,qTo:`To`,
+photo:`Plan from a photo`,photoBusy:`Looking at the photo…`,photoFail:`Could not read the photo. Try another one or type your goal.`,photoHint:`Take a photo of a textbook page, a to-do list or a note, and I will suggest a goal.`,
+smartT:`Smart reminder time`,smartBtn:`Apply`,smartNoData:`I need at least 5 completed steps to learn when suits you best.`,smartSuggest:`You usually check off steps around this time ({r} check-offs). Best reminder time: {t}.`,
+voice:`Speak your goal`,voiceStop:`Stop recording`,
+actDone:`Done`,actLater:`Later`,actSnooze:`I will remind you in an hour.`,actNote:`In the real app these buttons will sit right in the notification, so you can check off a step without opening the app.`,actMarked:`Marked: {s}`,
+achTitle:`Achievements`,ach:[`3-day streak`,`7-day streak`,`30-day streak`,`100-day streak`,`10 steps`,`50 steps`,`100 steps`,`First plan completed`],
+freezeInfo:`Streak freeze: one missed day will not reset your streak. Left this month: {n}.`,freezeFree:`Pro has a streak freeze: a missed day will not reset it.`,freezeLbl:`freezes: {n}`,
+calBtn:`Add to calendar (.ics)`,calDone:`Calendar file ready`,calNone:`No unfinished steps for the calendar`,
+rateTitle:`Do you like the app?`,rateText:`{n} days in a row already. Rate the app: it helps others find it.`,rateBtn:`Rate`,rateLater:`Later`,rateThanks:`Thank you! It means a lot.`
+},
+de:{
+subFirst:`Ein Ziel zum Start. Den Rest macht die App selbst: Plan, Schritte und Erinnerungen.`,
+edit:`Bearbeiten`,save:`Speichern`,moveTo:`Verschieben`,stepTitle:`Titel des Schritts`,stepNote:`Notiz zum Schritt`,addSub:`Teilschritt hinzufügen`,
+wkend:`Andere Zeit am Wochenende`,wkendSub:`Samstag und Sonntag kommt die Erinnerung später.`,
+quiet:`Ruhezeiten`,quietSub:`In dieser Zeit gibt es keine Erinnerungen, sie rutschen auf den Morgen.`,qFrom:`Von`,qTo:`Bis`,
+photo:`Plan per Foto`,photoBusy:`Ich sehe mir das Foto an…`,photoFail:`Das Foto konnte nicht gelesen werden. Versuche ein anderes oder schreibe dein Ziel.`,photoHint:`Fotografiere eine Buchseite, eine To-do-Liste oder eine Notiz, und ich schlage ein Ziel vor.`,
+smartT:`Smarte Erinnerungszeit`,smartBtn:`Übernehmen`,smartNoData:`Ich brauche mindestens 5 abgehakte Schritte, um zu erkennen, wann es dir am besten passt.`,smartSuggest:`Du hakst Schritte meist um diese Zeit ab ({r} Mal). Beste Erinnerungszeit: {t}.`,
+voice:`Ziel einsprechen`,voiceStop:`Aufnahme beenden`,
+actDone:`Erledigt`,actLater:`Später`,actSnooze:`Ich erinnere dich in einer Stunde.`,actNote:`In der echten App sitzen diese Knöpfe direkt in der Benachrichtigung, du kannst einen Schritt abhaken, ohne die App zu öffnen.`,actMarked:`Abgehakt: {s}`,
+achTitle:`Erfolge`,ach:[`3 Tage in Folge`,`7 Tage in Folge`,`30 Tage in Folge`,`100 Tage in Folge`,`10 Schritte`,`50 Schritte`,`100 Schritte`,`Erster Plan abgeschlossen`],
+freezeInfo:`Serien-Pause: Ein verpasster Tag setzt deine Serie nicht zurück. Noch übrig in diesem Monat: {n}.`,freezeFree:`Pro hat eine Serien-Pause: Ein verpasster Tag setzt die Serie nicht zurück.`,freezeLbl:`Pausen: {n}`,
+calBtn:`In den Kalender (.ics)`,calDone:`Kalenderdatei bereit`,calNone:`Keine offenen Schritte für den Kalender`,
+rateTitle:`Gefällt dir die App?`,rateText:`Schon {n} Tage in Folge. Bewerte die App, das hilft anderen, sie zu finden.`,rateBtn:`Bewerten`,rateLater:`Später`,rateThanks:`Danke! Das bedeutet uns viel.`
+},
+fr:{
+subFirst:`Un objectif pour commencer. L'application fait le reste : le plan, les étapes et les rappels.`,
+edit:`Modifier`,save:`Enregistrer`,moveTo:`Déplacer`,stepTitle:`Titre de l'étape`,stepNote:`Note pour l'étape`,addSub:`Ajouter une sous-étape`,
+wkend:`Autre heure le week-end`,wkendSub:`Le samedi et le dimanche, le rappel arrive plus tard.`,
+quiet:`Heures calmes`,quietSub:`Pas de rappels pendant cette période : ils sont décalés au matin.`,qFrom:`De`,qTo:`À`,
+photo:`Plan à partir d'une photo`,photoBusy:`J'examine la photo…`,photoFail:`Impossible de lire la photo. Essaie-en une autre ou écris ton objectif.`,photoHint:`Photographie une page de manuel, une liste de tâches ou une note, et je te proposerai un objectif.`,
+smartT:`Heure de rappel intelligente`,smartBtn:`Appliquer`,smartNoData:`Il me faut au moins 5 étapes cochées pour savoir quand cela te convient le mieux.`,smartSuggest:`Tu coches d'habitude tes étapes vers cette heure ({r} fois). Meilleure heure de rappel : {t}.`,
+voice:`Dicter l'objectif`,voiceStop:`Arrêter l'enregistrement`,
+actDone:`Fait`,actLater:`Plus tard`,actSnooze:`Je te rappelle dans une heure.`,actNote:`Dans la vraie application, ces boutons seront directement dans la notification : tu pourras cocher une étape sans ouvrir l'application.`,actMarked:`Coché : {s}`,
+achTitle:`Succès`,ach:[`Série de 3 jours`,`Série de 7 jours`,`Série de 30 jours`,`Série de 100 jours`,`10 étapes`,`50 étapes`,`100 étapes`,`Premier plan terminé`],
+freezeInfo:`Gel de série : un jour manqué ne remet pas ta série à zéro. Restants ce mois-ci : {n}.`,freezeFree:`Pro offre un gel de série : un jour manqué ne la remet pas à zéro.`,freezeLbl:`gels : {n}`,
+calBtn:`Ajouter au calendrier (.ics)`,calDone:`Fichier calendrier prêt`,calNone:`Aucune étape non terminée pour le calendrier`,
+rateTitle:`Tu aimes l'application ?`,rateText:`Déjà {n} jours d'affilée. Note l'application : cela aide les autres à la trouver.`,rateBtn:`Noter`,rateLater:`Plus tard`,rateThanks:`Merci ! C'est très important.`
+},
+es:{
+subFirst:`Una meta para empezar. La app hace el resto: el plan, los pasos y los recordatorios.`,
+edit:`Editar`,save:`Guardar`,moveTo:`Mover a`,stepTitle:`Título del paso`,stepNote:`Nota del paso`,addSub:`Añadir subpaso`,
+wkend:`Otra hora en fin de semana`,wkendSub:`Sábado y domingo el recordatorio llega más tarde.`,
+quiet:`Horas de silencio`,quietSub:`Durante este tiempo no llegan recordatorios; se mueven a la mañana.`,qFrom:`Desde`,qTo:`Hasta`,
+photo:`Plan desde una foto`,photoBusy:`Mirando la foto…`,photoFail:`No pude leer la foto. Prueba con otra o escribe tu meta.`,photoHint:`Haz una foto de una página de un libro, una lista de tareas o una nota, y te propondré una meta.`,
+smartT:`Hora inteligente de recordatorio`,smartBtn:`Aplicar`,smartNoData:`Necesito al menos 5 pasos marcados para saber a qué hora te viene mejor.`,smartSuggest:`Sueles marcar los pasos hacia esta hora ({r} marcas). Mejor hora de recordatorio: {t}.`,
+voice:`Decir la meta en voz alta`,voiceStop:`Detener grabación`,
+actDone:`Hecho`,actLater:`Más tarde`,actSnooze:`Te lo recordaré en una hora.`,actNote:`En la app real estos botones estarán dentro de la notificación: podrás marcar un paso sin abrir la app.`,actMarked:`Marcado: {s}`,
+achTitle:`Logros`,ach:[`Racha de 3 días`,`Racha de 7 días`,`Racha de 30 días`,`Racha de 100 días`,`10 pasos`,`50 pasos`,`100 pasos`,`Primer plan completado`],
+freezeInfo:`Congelar racha: un día perdido no reinicia tu racha. Quedan este mes: {n}.`,freezeFree:`Pro incluye congelar racha: un día perdido no la reinicia.`,freezeLbl:`congelaciones: {n}`,
+calBtn:`Añadir al calendario (.ics)`,calDone:`Archivo de calendario listo`,calNone:`No hay pasos pendientes para el calendario`,
+rateTitle:`¿Te gusta la app?`,rateText:`Ya llevas {n} días seguidos. Valora la app: ayuda a que otros la encuentren.`,rateBtn:`Valorar`,rateLater:`Más tarde`,rateThanks:`¡Gracias! Significa mucho.`
+},
+ja:{
+subFirst:`まずは目標をひとつ。あとはアプリが、プラン・ステップ・リマインダーを用意します。`,
+edit:`編集`,save:`保存`,moveTo:`移動先`,stepTitle:`ステップ名`,stepNote:`ステップのメモ`,addSub:`サブステップを追加`,
+wkend:`週末は別の時間`,wkendSub:`土曜と日曜は、リマインダーが遅めに届きます。`,
+quiet:`おやすみ時間`,quietSub:`この時間は通知しません。通知は朝にずれます。`,qFrom:`開始`,qTo:`終了`,
+photo:`写真からプラン作成`,photoBusy:`写真を見ています…`,photoFail:`写真を読み取れませんでした。別の写真を試すか、目標を入力してください。`,photoHint:`教科書のページ、やることリスト、メモなどを撮影すると、目標を提案します。`,
+smartT:`スマートな通知時間`,smartBtn:`適用`,smartNoData:`あなたに合う時間を知るには、完了したステップが5つ以上必要です。`,smartSuggest:`いつもこの時間帯にステップを完了しています（{r}回）。おすすめの通知時間は {t} です。`,
+voice:`声で目標を入力`,voiceStop:`録音を止める`,
+actDone:`完了`,actLater:`あとで`,actSnooze:`1時間後にお知らせします。`,actNote:`実際のアプリでは、このボタンが通知の中に表示され、アプリを開かずにステップを完了できます。`,actMarked:`完了にしました：{s}`,
+achTitle:`実績`,ach:[`3日連続`,`7日連続`,`30日連続`,`100日連続`,`10ステップ`,`50ステップ`,`100ステップ`,`最初のプラン完了`],
+freezeInfo:`連続記録フリーズ：1日休んでも連続記録は途切れません。今月の残り：{n}回。`,freezeFree:`Proには連続記録フリーズがあり、1日休んでも記録が途切れません。`,freezeLbl:`フリーズ：{n}`,
+calBtn:`カレンダーに追加（.ics）`,calDone:`カレンダーファイルができました`,calNone:`カレンダーに入れる未完了のステップがありません`,
+rateTitle:`アプリは気に入りましたか？`,rateText:`もう{n}日連続です。アプリを評価していただけると、ほかの人が見つけやすくなります。`,rateBtn:`評価する`,rateLater:`あとで`,rateThanks:`ありがとうございます！とても励みになります。`
+},
+zh:{
+subFirst:`先定一个目标。其余的交给应用：计划、步骤和提醒。`,
+edit:`编辑`,save:`保存`,moveTo:`移到`,stepTitle:`步骤名称`,stepNote:`步骤备注`,addSub:`添加子步骤`,
+wkend:`周末使用不同时间`,wkendSub:`周六和周日的提醒会晚一些。`,
+quiet:`免打扰时段`,quietSub:`这段时间不会发送提醒，提醒会顺延到早上。`,qFrom:`从`,qTo:`到`,
+photo:`用照片生成计划`,photoBusy:`正在看照片…`,photoFail:`无法识别这张照片。请换一张，或直接输入目标。`,photoHint:`拍下课本的一页、待办清单或便条，我会为你建议一个目标。`,
+smartT:`智能提醒时间`,smartBtn:`应用`,smartNoData:`至少需要完成 5 个步骤，我才能知道你什么时候最方便。`,smartSuggest:`你通常在这个时间前后完成步骤（共 {r} 次）。建议的提醒时间：{t}。`,
+voice:`语音输入目标`,voiceStop:`停止录音`,
+actDone:`完成`,actLater:`稍后`,actSnooze:`一小时后再提醒你。`,actNote:`在真正的应用里，这些按钮会直接出现在通知中，无需打开应用就能勾选步骤。`,actMarked:`已完成：{s}`,
+achTitle:`成就`,ach:[`连续 3 天`,`连续 7 天`,`连续 30 天`,`连续 100 天`,`10 个步骤`,`50 个步骤`,`100 个步骤`,`完成第一个计划`],
+freezeInfo:`连续冻结：漏掉一天不会中断连续记录。本月剩余：{n} 次。`,freezeFree:`Pro 有连续冻结功能：漏掉一天也不会中断连续记录。`,freezeLbl:`冻结：{n}`,
+calBtn:`添加到日历（.ics）`,calDone:`日历文件已准备好`,calNone:`没有可加入日历的未完成步骤`,
+rateTitle:`喜欢这个应用吗？`,rateText:`已经连续 {n} 天了。给应用评个分吧，这能帮助更多人找到它。`,rateBtn:`去评分`,rateLater:`稍后`,rateThanks:`谢谢！这对我们很重要。`
+}
+};
+Object.keys(I18N_ADD).forEach(function(l){Object.assign(I18N[l],I18N_ADD[l])});
+(function(){
+var X={
+ru:{srcLite:'План под твою цель. В Pro добавятся подшаги, время на шаг, объяснения и стратегия.',stratTitle:'Стратегия',stratMeasure:'Как понять, что цель достигнута:',f0:'Шаги на каждый день под твою цель',p0:'ИИ-эксперт пишет полный план под цель: подшаги, время, стратегия'},
+uk:{srcLite:'План під твою мету. У Pro додадуться підкроки, час на крок, пояснення і стратегія.',stratTitle:'Стратегія',stratMeasure:'Як зрозуміти, що мету досягнуто:',f0:'Кроки на кожен день під твою мету',p0:'ШІ-експерт пише повний план під мету: підкроки, час, стратегія'},
+en:{srcLite:'A plan for your goal. Pro adds sub-steps, time per step, explanations and a strategy.',stratTitle:'Strategy',stratMeasure:'How you will know the goal is reached:',f0:'Daily steps for your goal',p0:'An AI expert writes a full plan for your goal: sub-steps, time, strategy'},
+de:{srcLite:'Ein Plan für dein Ziel. Pro ergänzt Teilschritte, Zeit pro Schritt, Erklärungen und eine Strategie.',stratTitle:'Strategie',stratMeasure:'Woran du erkennst, dass das Ziel erreicht ist:',f0:'Tägliche Schritte für dein Ziel',p0:'Eine KI-Expertin schreibt einen vollständigen Plan für dein Ziel: Teilschritte, Zeit, Strategie'},
+fr:{srcLite:'Un plan pour ton objectif. Pro ajoute des sous-étapes, le temps par étape, des explications et une stratégie.',stratTitle:'Stratégie',stratMeasure:'Comment savoir que l\'objectif est atteint :',f0:'Des étapes quotidiennes pour ton objectif',p0:'Une IA experte écrit un plan complet pour ton objectif : sous-étapes, durée, stratégie'},
+es:{srcLite:'Un plan para tu meta. Pro añade subpasos, tiempo por paso, explicaciones y una estrategia.',stratTitle:'Estrategia',stratMeasure:'Cómo sabrás que lograste la meta:',f0:'Pasos diarios para tu meta',p0:'Una IA experta escribe un plan completo para tu meta: subpasos, tiempo, estrategia'},
+ja:{srcLite:'あなたの目標に合わせたプランです。Proではサブステップ、各ステップの時間、解説、戦略が加わります。',stratTitle:'戦略',stratMeasure:'目標達成の目安：',f0:'目標に合わせた毎日のステップ',p0:'AIの専門家が目標に合わせた完全なプランを作成：サブステップ、時間、戦略'},
+zh:{srcLite:'针对你目标的计划。Pro 会增加子步骤、每步用时、讲解和策略。',stratTitle:'策略',stratMeasure:'如何判断目标已达成：',f0:'针对你目标的每日步骤',p0:'AI 专家为你的目标写出完整计划：子步骤、用时、策略'}
+};
+Object.keys(X).forEach(function(l){var o=X[l];I18N[l].srcLite=o.srcLite;I18N[l].stratTitle=o.stratTitle;I18N[l].stratMeasure=o.stratMeasure;I18N[l].freeFeat[0]=o.f0;I18N[l].proFeat[0]=o.p0});
+})();
+(function(){
+var X={
+ru:{durs:['7 дней','14 дней','Месяц','Полгода','Год'],nearDays:'Показаны ближайшие дни. Остальные откроются по мере движения.',extending:'Дописываю следующие дни плана…',genNote:'Подробно расписано {g} дней из {n}. Дальше план дописывается сам, по 14 дней, с учётом твоего прогресса.',extendBtn:'Дописать сейчас',roadTitle:'Дорожная карта',dayRange:'дни {a}–{b}',resLbl:'Материал:',askTitle:'Пара вопросов, чтобы план был точнее',askSkip:'Пропустить вопросы',askBusy:'Думаю над вопросами…',easyBtn:'Тяжёлый день: оставить один шаг',easyNote:'Режим минимума: сегодня один шаг. Остальное перенесено на завтра, серия не прервётся.',partnerNote:'В настоящем приложении здесь будет ссылка для друга: он увидит твой прогресс и сможет прислать поддержку.',weekTitle:'Итог недели',weekSteps:'Шагов за 7 дней: {a} (неделей раньше: {b}).',weekDays:'Активных дней: {n} из 7.',weekBest:'Лучший день: {d}.',weekNone:'Пока нет данных. Отметь несколько шагов, и здесь появится итог недели.',jrTitle:'Дневник',jrPh:'Короткая заметка о сегодняшнем дне',jrAdd:'Записать',jrEmpty:'Здесь будут твои заметки и записи из итога дня.',uiTitle:'Внешний вид',theme:'Тема',themes:['Как в системе','Светлая','Тёмная'],fontSz:'Размер текста',fonts:['Обычный','Крупный','Очень крупный'],sampleTitle:'Пример шага в Pro',sampleBtn:'Показать пример для моей цели',sampleBusy:'Готовлю пример…',sampleNoGoal:'Сначала поставь цель, и я покажу пример для неё.',sampleNote:'Это один шаг. В Pro так расписан весь план.',pf4:'Любые планы: от 7 дней до года, до 3 шагов в день'},
+uk:{durs:['7 днів','14 днів','Місяць','Пів року','Рік'],nearDays:'Показано найближчі дні. Решта відкриється в міру руху.',extending:'Дописую наступні дні плану…',genNote:'Докладно розписано {g} днів із {n}. Далі план дописується сам, по 14 днів, з урахуванням твого прогресу.',extendBtn:'Дописати зараз',roadTitle:'Дорожня карта',dayRange:'дні {a}–{b}',resLbl:'Матеріал:',askTitle:'Кілька запитань, щоб план був точнішим',askSkip:'Пропустити запитання',askBusy:'Думаю над запитаннями…',easyBtn:'Важкий день: залишити один крок',easyNote:'Режим мінімуму: сьогодні один крок. Решту перенесено на завтра, серія не перерветься.',partnerNote:'У справжньому застосунку тут буде посилання для друга: він побачить твій прогрес і зможе надіслати підтримку.',weekTitle:'Підсумок тижня',weekSteps:'Кроків за 7 днів: {a} (тижнем раніше: {b}).',weekDays:'Активних днів: {n} із 7.',weekBest:'Найкращий день: {d}.',weekNone:'Поки немає даних. Познач кілька кроків, і тут з’явиться підсумок тижня.',jrTitle:'Щоденник',jrPh:'Коротка нотатка про сьогоднішній день',jrAdd:'Записати',jrEmpty:'Тут будуть твої нотатки й записи з підсумку дня.',uiTitle:'Вигляд',theme:'Тема',themes:['Як у системі','Світла','Темна'],fontSz:'Розмір тексту',fonts:['Звичайний','Великий','Дуже великий'],sampleTitle:'Приклад кроку в Pro',sampleBtn:'Показати приклад для моєї мети',sampleBusy:'Готую приклад…',sampleNoGoal:'Спочатку постав мету, і я покажу приклад для неї.',sampleNote:'Це один крок. У Pro так розписано весь план.',pf4:'Будь-які плани: від 7 днів до року, до 3 кроків на день'},
+en:{durs:['7 days','14 days','1 month','6 months','1 year'],nearDays:'Showing the nearest days. The rest open up as you go.',extending:'Writing the next days of your plan…',genNote:'{g} of {n} days are written in detail. The plan keeps extending by itself, 14 days at a time, based on your progress.',extendBtn:'Extend now',roadTitle:'Roadmap',dayRange:'days {a}–{b}',resLbl:'Resource:',askTitle:'A couple of questions to make the plan more precise',askSkip:'Skip questions',askBusy:'Thinking of questions…',easyBtn:'Hard day: keep just one step',easyNote:'Minimum mode: one step today. The rest moved to tomorrow, your streak stays safe.',partnerNote:'In the real app there will be a link for a friend here: they will see your progress and can send encouragement.',weekTitle:'Weekly summary',weekSteps:'Steps in the last 7 days: {a} (the week before: {b}).',weekDays:'Active days: {n} of 7.',weekBest:'Best day: {d}.',weekNone:'No data yet. Check off a few steps and your weekly summary will appear here.',jrTitle:'Journal',jrPh:'A short note about today',jrAdd:'Add',jrEmpty:'Your notes and daily review entries will show up here.',uiTitle:'Appearance',theme:'Theme',themes:['System','Light','Dark'],fontSz:'Text size',fonts:['Normal','Large','Extra large'],sampleTitle:'A sample Pro step',sampleBtn:'Show a sample for my goal',sampleBusy:'Preparing a sample…',sampleNoGoal:'Set a goal first and I will show a sample for it.',sampleNote:'This is one step. In Pro the whole plan is written like this.',pf4:'Any plans: from 7 days to a year, up to 3 steps a day'},
+de:{durs:['7 Tage','14 Tage','1 Monat','6 Monate','1 Jahr'],nearDays:'Die nächsten Tage werden angezeigt. Die übrigen öffnen sich nach und nach.',extending:'Die nächsten Tage deines Plans werden geschrieben…',genNote:'{g} von {n} Tagen sind ausführlich geschrieben. Der Plan wird von selbst um je 14 Tage erweitert, passend zu deinem Fortschritt.',extendBtn:'Jetzt erweitern',roadTitle:'Fahrplan',dayRange:'Tage {a}–{b}',resLbl:'Material:',askTitle:'Ein paar Fragen für einen genaueren Plan',askSkip:'Fragen überspringen',askBusy:'Ich überlege Fragen…',easyBtn:'Schwerer Tag: nur ein Schritt',easyNote:'Minimalmodus: heute nur ein Schritt. Der Rest ist auf morgen verschoben, deine Serie bleibt erhalten.',partnerNote:'In der echten App steht hier ein Link für eine Freundin oder einen Freund: Sie sehen deinen Fortschritt und können dir Mut zusprechen.',weekTitle:'Wochenrückblick',weekSteps:'Schritte in 7 Tagen: {a} (Woche davor: {b}).',weekDays:'Aktive Tage: {n} von 7.',weekBest:'Bester Tag: {d}.',weekNone:'Noch keine Daten. Hake ein paar Schritte ab, dann erscheint hier dein Wochenrückblick.',jrTitle:'Tagebuch',jrPh:'Eine kurze Notiz zum heutigen Tag',jrAdd:'Speichern',jrEmpty:'Hier erscheinen deine Notizen und die Einträge aus dem Tagesrückblick.',uiTitle:'Darstellung',theme:'Design',themes:['System','Hell','Dunkel'],fontSz:'Textgröße',fonts:['Normal','Groß','Sehr groß'],sampleTitle:'Beispiel für einen Pro-Schritt',sampleBtn:'Beispiel für mein Ziel zeigen',sampleBusy:'Ich bereite ein Beispiel vor…',sampleNoGoal:'Setze zuerst ein Ziel, dann zeige ich dir ein Beispiel dafür.',sampleNote:'Das ist ein Schritt. In Pro ist der ganze Plan so geschrieben.',pf4:'Beliebige Pläne: von 7 Tagen bis zu einem Jahr, bis zu 3 Schritte pro Tag'},
+fr:{durs:['7 jours','14 jours','1 mois','6 mois','1 an'],nearDays:'Les jours les plus proches sont affichés. Les autres s\'ouvrent au fil du temps.',extending:'J\'écris les jours suivants de ton plan…',genNote:'{g} jours sur {n} sont détaillés. Le plan se prolonge tout seul, par tranches de 14 jours, selon ta progression.',extendBtn:'Prolonger maintenant',roadTitle:'Feuille de route',dayRange:'jours {a}–{b}',resLbl:'Ressource :',askTitle:'Quelques questions pour un plan plus précis',askSkip:'Passer les questions',askBusy:'Je réfléchis aux questions…',easyBtn:'Journée difficile : garder une seule étape',easyNote:'Mode minimum : une seule étape aujourd\'hui. Le reste est reporté à demain, ta série est préservée.',partnerNote:'Dans la vraie application, il y aura ici un lien pour un ami : il verra ta progression et pourra t\'envoyer des encouragements.',weekTitle:'Bilan de la semaine',weekSteps:'Étapes sur 7 jours : {a} (semaine précédente : {b}).',weekDays:'Jours actifs : {n} sur 7.',weekBest:'Meilleur jour : {d}.',weekNone:'Pas encore de données. Coche quelques étapes et ton bilan de la semaine apparaîtra ici.',jrTitle:'Journal',jrPh:'Une courte note sur aujourd\'hui',jrAdd:'Ajouter',jrEmpty:'Tes notes et les entrées du bilan du jour apparaîtront ici.',uiTitle:'Apparence',theme:'Thème',themes:['Système','Clair','Sombre'],fontSz:'Taille du texte',fonts:['Normale','Grande','Très grande'],sampleTitle:'Exemple d\'étape Pro',sampleBtn:'Montrer un exemple pour mon objectif',sampleBusy:'Je prépare un exemple…',sampleNoGoal:'Fixe d\'abord un objectif et je te montrerai un exemple.',sampleNote:'C\'est une seule étape. Dans Pro, tout le plan est rédigé ainsi.',pf4:'Tous les plans : de 7 jours à un an, jusqu\'à 3 étapes par jour'},
+es:{durs:['7 días','14 días','1 mes','6 meses','1 año'],nearDays:'Se muestran los días más cercanos. Los demás se abren con el tiempo.',extending:'Escribiendo los siguientes días de tu plan…',genNote:'{g} de {n} días están escritos al detalle. El plan se amplía solo, de 14 en 14 días, según tu progreso.',extendBtn:'Ampliar ahora',roadTitle:'Hoja de ruta',dayRange:'días {a}–{b}',resLbl:'Material:',askTitle:'Un par de preguntas para afinar el plan',askSkip:'Omitir preguntas',askBusy:'Pensando en las preguntas…',easyBtn:'Día difícil: dejar un solo paso',easyNote:'Modo mínimo: hoy un solo paso. El resto pasa a mañana y tu racha sigue a salvo.',partnerNote:'En la app real aquí habrá un enlace para un amigo: verá tu progreso y podrá enviarte ánimos.',weekTitle:'Resumen semanal',weekSteps:'Pasos en 7 días: {a} (semana anterior: {b}).',weekDays:'Días activos: {n} de 7.',weekBest:'Mejor día: {d}.',weekNone:'Aún no hay datos. Marca algunos pasos y aquí aparecerá tu resumen semanal.',jrTitle:'Diario',jrPh:'Una nota corta sobre hoy',jrAdd:'Guardar',jrEmpty:'Aquí aparecerán tus notas y las entradas del balance del día.',uiTitle:'Apariencia',theme:'Tema',themes:['Sistema','Claro','Oscuro'],fontSz:'Tamaño del texto',fonts:['Normal','Grande','Muy grande'],sampleTitle:'Ejemplo de un paso Pro',sampleBtn:'Mostrar un ejemplo para mi meta',sampleBusy:'Preparando un ejemplo…',sampleNoGoal:'Primero fija una meta y te mostraré un ejemplo.',sampleNote:'Es un solo paso. En Pro todo el plan se escribe así.',pf4:'Cualquier plan: de 7 días a un año, hasta 3 pasos al día'},
+ja:{durs:['7日','14日','1か月','半年','1年'],nearDays:'近い日だけ表示しています。残りは進むにつれて開きます。',extending:'プランの続きを作成しています…',genNote:'{n}日のうち{g}日分を詳しく作成済みです。続きは進み具合に合わせて14日ずつ自動で追加されます。',extendBtn:'今すぐ続きを作る',roadTitle:'ロードマップ',dayRange:'{a}〜{b}日目',resLbl:'教材：',askTitle:'プランを正確にするための質問です',askSkip:'質問をスキップ',askBusy:'質問を考えています…',easyBtn:'つらい日：1ステップだけにする',easyNote:'ミニマムモード：今日は1ステップだけ。残りは明日に移し、連続記録は守られます。',partnerNote:'実際のアプリでは、友達用のリンクがここに表示されます。友達があなたの進み具合を見て、応援を送れます。',weekTitle:'今週のまとめ',weekSteps:'過去7日間のステップ：{a}（前の週：{b}）。',weekDays:'活動した日：7日中{n}日。',weekBest:'いちばん頑張った日：{d}。',weekNone:'まだデータがありません。いくつかステップを完了すると、ここに週のまとめが出ます。',jrTitle:'日記',jrPh:'今日のひとことメモ',jrAdd:'記録',jrEmpty:'ここにメモと1日の振り返りが表示されます。',uiTitle:'表示',theme:'テーマ',themes:['システムに合わせる','ライト','ダーク'],fontSz:'文字サイズ',fonts:['標準','大','特大'],sampleTitle:'Proのステップ例',sampleBtn:'私の目標の例を見る',sampleBusy:'例を準備しています…',sampleNoGoal:'まず目標を決めてください。その例をお見せします。',sampleNote:'これは1ステップです。Proではプラン全体がこのように作られます。',pf4:'7日から1年まで自由なプラン、1日最大3ステップ'},
+zh:{durs:['7 天','14 天','1 个月','半年','1 年'],nearDays:'仅显示最近几天，其余的会随进度展开。',extending:'正在续写计划的后续几天…',genNote:'{n} 天中已详细写好 {g} 天。后续会根据你的进度，每次自动续写 14 天。',extendBtn:'立即续写',roadTitle:'路线图',dayRange:'第 {a}–{b} 天',resLbl:'资料：',askTitle:'回答几个问题，让计划更精准',askSkip:'跳过问题',askBusy:'正在想问题…',easyBtn:'艰难的一天：只保留一步',easyNote:'极简模式：今天只做一步，其余移到明天，连续记录不会中断。',partnerNote:'在真正的应用里，这里会有给朋友的链接：朋友能看到你的进度并给你加油。',weekTitle:'本周小结',weekSteps:'近 7 天完成步骤：{a}（前一周：{b}）。',weekDays:'活跃天数：7 天中的 {n} 天。',weekBest:'表现最好的一天：{d}。',weekNone:'暂无数据。完成几个步骤后，这里会出现本周小结。',jrTitle:'日记',jrPh:'写一句今天的小记',jrAdd:'记录',jrEmpty:'你的笔记和每日回顾会显示在这里。',uiTitle:'外观',theme:'主题',themes:['跟随系统','浅色','深色'],fontSz:'文字大小',fonts:['标准','大','特大'],sampleTitle:'Pro 步骤示例',sampleBtn:'查看我目标的示例',sampleBusy:'正在准备示例…',sampleNoGoal:'请先设定目标，我会为你展示示例。',sampleNote:'这只是一个步骤。在 Pro 中，整个计划都是这样写的。',pf4:'任意计划：从 7 天到 1 年，每天最多 3 步'}
+};
+Object.keys(X).forEach(function(l){var o=X[l];Object.keys(o).forEach(function(k){if(k==='pf4')I18N[l].proFeat[4]=o[k];else I18N[l][k]=o[k]})});
+})();
+(function(){
+var F={ru:['До 2 планов, каждый до месяца','Планы на полгода и год, до 3 шагов в день'],uk:['До 2 планів, кожен до місяця','Плани на пів року й рік, до 3 кроків на день'],en:['Up to 2 plans, each up to a month','Plans for 6 months and a year, up to 3 steps a day'],de:['Bis zu 2 Pläne, je bis zu einem Monat','Pläne für 6 Monate und ein Jahr, bis zu 3 Schritte pro Tag'],fr:['Jusqu\'à 2 plans, chacun jusqu\'à un mois','Plans de 6 mois et d\'un an, jusqu\'à 3 étapes par jour'],es:['Hasta 2 planes, cada uno de hasta un mes','Planes de 6 meses y un año, hasta 3 pasos al día'],ja:['プランは2つまで、各1か月まで','半年・1年のプラン、1日最大3ステップ'],zh:['最多 2 个计划，每个最长 1 个月','半年和 1 年的计划，每天最多 3 步']};
+Object.keys(F).forEach(function(l){I18N[l].freeFeat[3]=F[l][0];I18N[l].proFeat[4]=F[l][1]});
+})();
+(function(){
+var A={
+ru:{subInfo:'Pro, {p} {per}. Оплачено до: {d}.',autoLbl:'Автопродление каждый месяц',autoCheck:'Продлевать автоматически: {p} {per}. Отключить можно в настройках в любой момент.',autoOn:'Включено. Следующее списание {p}: {d}. Карта остаётся привязанной.',autoOff:'Выключено. Pro действует до {d}, после этого списаний не будет.',subPanel:'Подписка',subFree:'Сейчас у тебя бесплатный тариф. Pro оформляется на месяц и продлевается автоматически, пока ты не выключишь автопродление.'},
+uk:{subInfo:'Pro, {p} {per}. Сплачено до: {d}.',autoLbl:'Автопродовження щомісяця',autoCheck:'Продовжувати автоматично: {p} {per}. Вимкнути можна в налаштуваннях будь-коли.',autoOn:'Увімкнено. Наступне списання {p}: {d}. Картка залишається прив’язаною.',autoOff:'Вимкнено. Pro діє до {d}, після цього списань не буде.',subPanel:'Підписка',subFree:'Зараз у тебе безкоштовний тариф. Pro оформлюється на місяць і продовжується автоматично, доки ти не вимкнеш автопродовження.'},
+en:{subInfo:'Pro, {p} {per}. Paid until: {d}.',autoLbl:'Auto-renew every month',autoCheck:'Renew automatically: {p} {per}. You can turn it off in settings at any time.',autoOn:'On. Next charge of {p}: {d}. Your card stays linked.',autoOff:'Off. Pro stays active until {d}, and you will not be charged after that.',subPanel:'Subscription',subFree:'You are on the free plan. Pro is bought for one month and renews automatically until you turn auto-renew off.'},
+de:{subInfo:'Pro, {p} {per}. Bezahlt bis: {d}.',autoLbl:'Jeden Monat automatisch verlängern',autoCheck:'Automatisch verlängern: {p} {per}. Du kannst das jederzeit in den Einstellungen ausschalten.',autoOn:'Aktiv. Nächste Abbuchung von {p}: {d}. Deine Karte bleibt verknüpft.',autoOff:'Aus. Pro bleibt bis {d} aktiv, danach wird nichts mehr abgebucht.',subPanel:'Abo',subFree:'Du nutzt den kostenlosen Tarif. Pro wird für einen Monat gekauft und verlängert sich automatisch, bis du die automatische Verlängerung ausschaltest.'},
+fr:{subInfo:'Pro, {p} {per}. Payé jusqu\'au : {d}.',autoLbl:'Renouvellement automatique chaque mois',autoCheck:'Renouveler automatiquement : {p} {per}. Tu peux le désactiver à tout moment dans les réglages.',autoOn:'Activé. Prochain prélèvement de {p} : {d}. Ta carte reste liée.',autoOff:'Désactivé. Pro reste actif jusqu\'au {d}, puis il n\'y aura plus de prélèvement.',subPanel:'Abonnement',subFree:'Tu es sur l\'offre gratuite. Pro s\'achète pour un mois et se renouvelle automatiquement tant que tu ne désactives pas le renouvellement.'},
+es:{subInfo:'Pro, {p} {per}. Pagado hasta: {d}.',autoLbl:'Renovación automática cada mes',autoCheck:'Renovar automáticamente: {p} {per}. Puedes desactivarlo en ajustes cuando quieras.',autoOn:'Activada. Próximo cobro de {p}: {d}. Tu tarjeta sigue vinculada.',autoOff:'Desactivada. Pro sigue activo hasta el {d} y después no habrá más cobros.',subPanel:'Suscripción',subFree:'Tienes el plan gratuito. Pro se compra por un mes y se renueva automáticamente hasta que desactives la renovación.'},
+ja:{subInfo:'Pro、{p} {per}。支払い済み期間：{d}まで。',autoLbl:'毎月の自動更新',autoCheck:'自動で更新する：{p} {per}。設定でいつでもオフにできます。',autoOn:'オンです。次回の請求 {p}：{d}。カードは登録されたままです。',autoOff:'オフです。Proは{d}まで有効で、その後は請求されません。',subPanel:'サブスクリプション',subFree:'現在は無料プランです。Proは1か月単位で購入し、自動更新をオフにするまで自動で更新されます。'},
+zh:{subInfo:'Pro，{p} {per}。已付费至：{d}。',autoLbl:'每月自动续订',autoCheck:'自动续订：{p} {per}。你可以随时在设置中关闭。',autoOn:'已开启。下次扣款 {p}：{d}。银行卡保持绑定。',autoOff:'已关闭。Pro 有效期至 {d}，之后不会再扣款。',subPanel:'订阅',subFree:'你目前使用免费版。Pro 按月购买，并会自动续订，直到你关闭自动续订。'}
+};
+Object.keys(A).forEach(function(l){Object.keys(A[l]).forEach(function(k){I18N[l][k]=A[l][k]})});
+})();
+</script>
+<script>
+(function(){
+  var I=I18N;
+  var KEY='shag-v4',OLDKEY='shag-v3',FREE_LIMIT=2;
+  var LANGS=[['ru','Русский'],['uk','Українська'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['ja','日本語'],['zh','中文']];
+  var LOC={ru:'ru',uk:'uk',en:'en',de:'de',fr:'fr',es:'es',ja:'ja',zh:'zh-CN'};
+  var AINAME={ru:'Russian',uk:'Ukrainian',en:'English',de:'German',fr:'French',es:'Spanish',ja:'Japanese',zh:'Simplified Chinese'};
+  var TONE_EN={soft:'gentle and friendly, no pressure',bright:'upbeat and energetic with light humor',strict:'brief and firm like a coach, never rude'};
+  var DEF_N={on:true,time:'19:00',second:false,time2:'21:00',days:[1,2,3,4,5,6,0],tone:'soft',wkend:false,timeEnd:'10:00',quiet:false,qFrom:'22:00',qTo:'08:00'};
+  var PRICE={month:'$1.99',year:'$17.99'};
+  var VIEWS=['plan','plans','new','settings'];
+  var S={plans:[],curId:null,plan:null,sub:{plan:'free'},notify:null,lang:null,onboarded:false,reviews:{},account:false,habits:[{k:'hab1',log:{}},{k:'hab2',log:{}}],freeze:{left:2,month:'',used:{}},rated:false,rateLater:'',notes:[],ui:{theme:'auto',font:1}};
+  var L='en',pro=false,uid=0,billing='month',pending=null,curView='plan',wizStep=1,wizMode=false,lastFocus=null,ed=null,asked=null,ext={busy:false},dictOn=false,dict=null,DL=null,imgOK=false;
+  var autoPick=true,smp=null,viewerTheme=null,rv={open:false,mood:null,busy:false};
+  var F={active:false,task:'',total:1500,left:1500,running:false,done:false,endAt:0,iv:0};
+
+  /* ---------- общие помощники ---------- */
+  function $(id){return document.getElementById(id)}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function pad(n){return String(n).padStart(2,'0')}
+  function fmt(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function today(){return fmt(new Date())}
+  function t(k,v){
+    var s=(I[L]&&I[L][k]!=null)?I[L][k]:(I.en[k]!=null?I.en[k]:k);
+    if(v&&typeof s==='string')s=s.replace(/\{(\w+)\}/g,function(m,x){return v[x]!=null?v[x]:m});
+    return s;
+  }
+  function dfmt(d,o){try{return new Intl.DateTimeFormat(LOC[L],o).format(d)}catch(e){return d.toDateString()}}
+  function lg(){return ' Write all text in '+AINAME[L]+'.'}
+  function detect(){
+    var n=((navigator.language||'en')+'').slice(0,2).toLowerCase();
+    return LOC[n]?n:'en';
+  }
+  function newId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function autoTitle(g){
+    var w=String(g||'').trim().replace(/\s+/g,' ').split(' ').slice(0,5).join(' ');
+    if(w.length>38)w=w.slice(0,38).replace(/\s+\S*$/,'');
+    if(w.indexOf(' ')<0&&w.length>24)w=w.slice(0,24);
+    if(!w)return t('newPlan');
+    return w.charAt(0).toUpperCase()+w.slice(1);
+  }
+  function hhmm(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())}
+  function toMin(x){var h=String(x||'0:0').split(':');return (+h[0]||0)*60+(+h[1]||0)}
+  function cleanTitle(x){return String(x||'').replace(/["«»“”]/g,'').trim().slice(0,40)}
+
+  /* ---------- хранение ---------- */
+  function ld(){
+    var s=null;
+    try{s=localStorage.getItem(KEY)||localStorage.getItem(OLDKEY)}catch(e){}
+    if(s){try{var o=JSON.parse(s);if(o&&typeof o==='object')S=Object.assign(S,o)}catch(e){}}
+    if(!Array.isArray(S.plans))S.plans=[];
+    if(S.plan&&S.plan.days&&!S.plan.demo&&!S.plans.length)S.plans.push(S.plan);
+    S.plans=S.plans.filter(function(p){return p&&Array.isArray(p.days)&&p.start});
+    S.plans.forEach(function(p){if(!p.id)p.id=newId();if(!p.title)p.title=autoTitle(p.goal)});
+    var cur=null;S.plans.forEach(function(p){if(p.id===S.curId)cur=p});
+    S.plan=cur||S.plans[0]||null;S.curId=S.plan?S.plan.id:null;
+    S.notify=Object.assign({},DEF_N,S.notify||{});
+    if(!S.sub||!S.sub.plan)S.sub={plan:'free'};
+    if(!S.reviews||typeof S.reviews!=='object')S.reviews={};
+    if(!Array.isArray(S.habits))S.habits=[{k:'hab1',log:{}},{k:'hab2',log:{}}];
+    if(!S.freeze||typeof S.freeze!=='object')S.freeze={left:2,month:'',used:{}};
+    if(!S.freeze.used)S.freeze.used={};
+    if(!Array.isArray(S.notes))S.notes=[];
+    if(!S.ui||typeof S.ui!=='object')S.ui={theme:'auto',font:1};
+    if(S.plans.length)S.onboarded=true;
+    pro=S.sub.plan!=='free';
+    checkSub();
+    S.plans.forEach(rollover);applyFreeze();
+  }
+  function sv(){
+    try{localStorage.setItem(KEY,JSON.stringify({plans:S.plans,curId:S.curId,sub:S.sub,notify:S.notify,habits:S.habits,lang:S.lang,onboarded:S.onboarded,reviews:S.reviews,account:S.account,freeze:S.freeze,notes:S.notes,ui:S.ui,rated:S.rated,rateLater:S.rateLater}))}catch(e){}
+  }
+  /* автопродление: период кончился -> списание (демо) или возврат на бесплатный */
+  function periodEnd(sb){
+    var a=(sb.since||today()).split('-'),d=new Date(+a[0],+a[1]-1,+a[2]);
+    if(sb.plan==='year')d.setFullYear(d.getFullYear()+1);else d.setMonth(d.getMonth()+1);
+    return d;
+  }
+  function checkSub(){
+    var sb=S.sub;if(!sb||sb.plan==='free')return;
+    if(sb.auto==null)sb.auto=true;
+    for(var g=0;g<80;g++){
+      var d=periodEnd(sb);
+      if(fmt(d)>today())break;
+      if(sb.auto){sb.since=fmt(d)}else{S.sub={plan:'free'};break}
+    }
+    pro=S.sub.plan!=='free';
+  }
+  function canCreate(){return pro||S.plans.length<FREE_LIMIT}
+
+  /* ---------- план ---------- */
+  function build(goal,n,per){
+    var ph=t('phases'),days=[];
+    for(var d=0;d<n;d++){
+      var m;
+      if(d===0)m=[0,1];else if(d===n-1)m=[5,6];else if(d===1)m=[2,3];else m=[(d%2)?3:4,(d%3===0)?5:3];
+      var ts=[];
+      for(var k=0;k<per;k++){var p=ph[m[k%2]];ts.push({title:p[0],hint:k===0?t('goalLine',{g:goal}):p[1],done:false})}
+      days.push({tasks:ts});
+    }
+    return {goal:goal,title:autoTitle(goal),start:today(),days:days,ai:false};
+  }
+  function mapDays(raw,count,per){
+    if(!raw||!Array.isArray(raw.days)||raw.days.length<count)throw new Error('bad');
+    return raw.days.slice(0,count).map(function(d){
+      var ts=(d.tasks||[]).slice(0,per).map(function(x){return {
+        title:String(x.title||'—').slice(0,120),hint:String(x.hint||'').slice(0,200),
+        minutes:Number(x.minutes)||0,res:String(x.res||'').slice(0,160),
+        steps:Array.isArray(x.steps)?x.steps.slice(0,4).map(function(s){return String(s).slice(0,120)}):[],
+        done:false}});
+      if(!ts.length)throw new Error('empty');
+      return {tasks:ts};
+    });
+  }
+  function idxOf(p){
+    var a=p.start.split('-'),s=new Date(+a[0],+a[1]-1,+a[2]),n=new Date();
+    n=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+    return Math.min(Math.max(Math.round((n-s)/864e5),0),p.days.length-1);
+  }
+  function live(ts){return ts.filter(function(x){return !x.moved})}
+  function totals(ts){var a=0,b=0;live(ts).forEach(function(x){a++;if(x.done)b++});return [b,a]}
+  function planStats(p){
+    var a=0,b=0;p.days.forEach(function(d){var c=totals(d.tasks);b+=c[0];a+=c[1]});
+    var s=p.start.split('-'),st=new Date(+s[0],+s[1]-1,+s[2]),n=new Date();
+    n=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+    var diff=Math.round((n-st)/864e5),partial=p.gen&&p.gen<p.days.length,complete=a>0&&b===a&&!partial;
+    var tot=partial&&p.gen>0?a*p.days.length/p.gen:a;
+    return {total:a,done:b,pc:tot?Math.min(100,Math.round(b*100/tot)):0,complete:complete,late:!complete&&diff>=p.days.length,day:Math.min(Math.max(diff,0),p.days.length-1)+1};
+  }
+  function actSet(){
+    var set={};
+    S.plans.forEach(function(p){p.days.forEach(function(d){d.tasks.forEach(function(x){if(x.done&&x.doneAt)set[x.doneAt]=1})})});
+    return set;
+  }
+  function streak(){
+    var set=actSet(),fz=S.freeze.used||{},c=0,d=new Date();
+    if(!set[fmt(d)])d.setDate(d.getDate()-1);
+    while(set[fmt(d)]||fz[fmt(d)]){if(set[fmt(d)])c++;d.setDate(d.getDate()-1)}
+    return c;
+  }
+  /* заморозка серии (Pro): пропущенный вчера день не обнуляет серию */
+  function applyFreeze(){
+    var f=S.freeze,mo=today().slice(0,7);
+    if(f.month!==mo){f.month=mo;f.left=2}
+    if(!pro||f.left<1)return;
+    var set=actSet(),y=new Date(),y2=new Date();
+    y.setDate(y.getDate()-1);y2.setDate(y2.getDate()-2);
+    var ky=fmt(y),k2=fmt(y2);
+    if(!set[ky]&&!f.used[ky]&&(set[k2]||f.used[k2])){f.used[ky]=1;f.left--;sv()}
+  }
+  function bestStreak(){
+    var set=actSet(),fz=S.freeze.used||{},keys=Object.keys(set).concat(Object.keys(fz)).sort();
+    if(!keys.length)return 0;
+    var a=keys[0].split('-'),d=new Date(+a[0],+a[1]-1,+a[2]),end=new Date(),best=0,c=0;
+    while(d<=end){var k=fmt(d);if(set[k]){c++;if(c>best)best=c}else if(!fz[k])c=0;d.setDate(d.getDate()+1)}
+    return best;
+  }
+  /* невыполненное переезжает на сегодня */
+  function rollover(p){
+    var tdy=today();if(p.rolled===tdy)return;
+    p.rolled=tdy;
+    var ti=idxOf(p);if(ti<1)return;
+    var dest=p.days[ti];
+    for(var i=0;i<ti;i++){
+      p.days[i].tasks.forEach(function(x){
+        if(!x.done&&!x.moved){
+          x.moved=true;
+          dest.tasks.push({title:x.title,hint:x.hint,minutes:x.minutes,steps:x.steps,res:x.res,own:x.own,carried:true,done:false});
+        }
+      });
+    }
+  }
+
+  /* ---------- ИИ ---------- */
+  async function getSample(){
+    try{return (window.claude&&window.claude.use)?await window.claude.use('sample'):null}catch(e){return null}
+  }
+  async function ai(prompt,o){
+    var s=await getSample();if(!s)throw new Error('na');
+    var r=await s(prompt,o||{});return String(r.text||'').trim();
+  }
+  async function aiJson(prompt){
+    var s=await getSample();if(!s)throw new Error('na');
+    return await s.json(prompt);
+  }
+  function loadEN(per){return per===1?'up to 20 minutes':per===2?'about an hour':'two hours or more'}
+  var SPEC=' Make every step SPECIFIC to this exact goal: name concrete actions, techniques, exercises, numbers, tools or materials that make sense only for this goal. Do not write generic steps like "plan", "get started", "stay motivated" or "review progress" unless the goal itself is about that.';
+  function ctxLine(c){return c?' About the person: '+String(c).slice(0,500)+'.':''}
+  function phaseAt(p,idx){
+    var r=null;(p.road||[]).forEach(function(x){if(idx+1>=x.from&&idx+1<=x.to)r=x});return r;
+  }
+  function normRoad(raw,n){
+    if(!Array.isArray(raw)||!raw.length)return [];
+    var list=raw.slice(0,8).map(function(x){return {title:String(x.title||'').slice(0,60),d:Math.max(1,Number(x.days)||1)}}).filter(function(x){return x.title});
+    if(!list.length)return [];
+    var sum=list.reduce(function(a,x){return a+x.d},0),at=1;
+    list.forEach(function(x,i){
+      var len=i===list.length-1?n-at+1:Math.max(1,Math.round(x.d*n/sum));
+      x.from=at;x.to=Math.min(n,at+len-1);at=x.to+1;delete x.d;
+    });
+    return list.filter(function(x){return x.from<=n});
+  }
+  async function makePlan(goal,n,per,ctx){
+    var gen=Math.min(n,14),long=n>14;
+    var base='The person\'s goal: "'+goal+'".'+ctxLine(ctx)+' Total duration: '+n+' days. Time per day: '+loadEN(per)+'. Order the steps from easy to hard; the last day is for checking the result.'+SPEC+lg();
+    if(pro){
+      try{
+        var r=await aiJson('You are an expert coach and planner in the field of this goal. '+base+(long?' The whole plan is long, so write in detail ONLY the first '+gen+' days and give a roadmap of the whole period.':'')+' Return ONLY JSON: {"title":"short plan name, 2-4 words","measure":"one sentence: how the person will know the goal is reached, with a number if possible","tips":["3 specific tips or common mistakes for exactly this goal"],'+(long?'"road":[{"title":"phase name","days":number of days in this phase}],':'')+'"days":[{"tasks":[{"title":"...","hint":"...","minutes":20,"steps":["...","..."],"resource":"a specific thing to look up or use: book chapter, exercise name, or a search query"}]}]}. '+(long?'road has 3-8 phases and their days add up to '+n+'. ':'')+'Exactly '+gen+' days in "days" and exactly '+per+' tasks per day. title max 70 chars, hint max 110 chars, minutes is a number, steps are 2-3 short concrete actions inside the task. Each tip max 140 chars. Be specific and complete so the person can act without extra questions.');
+        r.days=(r.days||[]).map(function(d){return {tasks:(d.tasks||[]).map(function(x){x.res=x.resource;return x})}});
+        var days=mapDays(r,gen,per);
+        while(days.length<n)days.push({tasks:[]});
+        var tips=Array.isArray(r.tips)?r.tips.slice(0,3).map(function(x){return String(x).slice(0,160)}):[];
+        return {goal:goal,title:cleanTitle(r.title)||autoTitle(goal),start:today(),days:days,ai:true,tips:tips,measure:String(r.measure||'').slice(0,200),road:long?normRoad(r.road,n):[],gen:gen,per:per,ctx:ctx||''};
+      }catch(e){}
+    }else{
+      try{
+        var q=await aiJson('You are a planner. '+base+' Keep it short and simple. Return ONLY JSON: {"title":"short plan name, 2-4 words","days":[{"tasks":[{"title":"...","hint":"..."}]}]}. Exactly '+gen+' days and exactly '+per+' tasks per day. title max 60 chars, hint max 90 chars (one concrete sentence).'+(long?' The whole plan lasts '+n+' days, so write only the first '+gen+' days now.':''));
+        var pl={goal:goal,title:cleanTitle(q.title)||autoTitle(goal),start:today(),days:mapDays(q,gen,per),ai:true,lite:true,ctx:ctx||''};
+        pl.days.forEach(function(d){d.tasks.forEach(function(x){x.minutes=0;x.steps=[];x.res=''})});
+        while(pl.days.length<n)pl.days.push({tasks:[]});
+        if(long){pl.gen=gen;pl.per=per}
+        return pl;
+      }catch(e){}
+    }
+    var bp=build(goal,gen,per);
+    while(bp.days.length<n)bp.days.push({tasks:[]});
+    if(long){bp.gen=gen;bp.per=per}
+    bp.ctx=ctx||'';return bp;
+  }
+  /* длинные планы дописываются кусками по 14 дней */
+  async function extendPlan(p){
+    if(!p||!p.gen||p.gen>=p.days.length||ext.busy)return;
+    ext.busy=true;
+    var ti=idxOf(p);
+    while(p.gen<ti){p.days[p.gen]={tasks:[]};p.gen++}
+    var m=Math.min(14,p.days.length-p.gen),from=p.gen;
+    var recent=[];
+    p.days.slice(Math.max(0,from-14),from).forEach(function(d){live(d.tasks).forEach(function(x){recent.push((x.done?'[done] ':'[not done] ')+x.title)})});
+    var ph=phaseAt(p,from);
+    var nd=null;
+    try{
+      var r=await aiJson('You are an expert coach. The person\'s goal: "'+p.goal+'".'+ctxLine(p.ctx)+' Total plan: '+p.days.length+' days. '+(ph?'Current phase of the roadmap: "'+ph.title+'" (days '+ph.from+'-'+ph.to+'). ':'')+'Recent steps: '+(recent.join('; ')||'none')+'. Write the next '+m+' days (days '+(from+1)+' to '+(from+m)+'), continuing logically, harder step by step, repeating weak spots.'+SPEC+lg()+' Return ONLY JSON {"days":[{"tasks":[{"title":"...","hint":"..."'+(pro?',"minutes":20,"steps":["...","..."],"resource":"..."':'')+'}]}]}. Exactly '+m+' days and exactly '+(p.per||2)+' tasks per day. title max 70 chars, hint max 110.');
+      r.days=(r.days||[]).map(function(d){return {tasks:(d.tasks||[]).map(function(x){x.res=x.resource;return x})}});
+      nd=mapDays(r,m,p.per||2);
+      if(!pro)nd.forEach(function(d){d.tasks.forEach(function(x){x.minutes=0;x.steps=[];x.res=''})});
+    }catch(e){nd=build(p.goal,m,p.per||2).days}
+    for(var i=0;i<m;i++)p.days[from+i]=nd[i];
+    p.gen=from+m;ext.busy=false;sv();render();
+  }
+
+  /* ---------- вкладки ---------- */
+  function show(v){
+    if(VIEWS.indexOf(v)<0)v='plan';
+    if(v==='plan'&&!S.plan)v='new';
+    curView=v;
+    VIEWS.forEach(function(x){$('v-'+x).hidden=(x!==v)});
+    document.querySelectorAll('.tab').forEach(function(b){
+      if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    });
+    if(v==='settings')renderSettings();
+    if(v==='plans')renderPlans();
+    if(v==='new')prepNew();
+    paintFirst();
+  }
+  function go(v){if(v==='pricing'){openDrawer();return}try{location.hash=v}catch(e){}show(v)}
+
+  /* ---------- экран «Сегодня» ---------- */
+  function explainFor(x,box,btn){
+    if(!box.hidden){box.hidden=true;btn.textContent=t('explain');return}
+    box.hidden=false;btn.textContent=t('hideExplain');
+    if(x.explain){box.textContent=x.explain;return}
+    box.textContent=t('thinking');
+    ai('The person\'s goal: "'+S.plan.goal+'". Step: "'+x.title+'"'+(x.hint?' ('+x.hint+')':'')+'. Explain how to do this step in simple words: 3-5 short sentences and one practical tip. No preamble.'+lg())
+      .then(function(r){x.explain=r;sv();box.textContent=r})
+      .catch(function(e){box.textContent=(e&&e.message==='na')?t('aiDown'):t('retry')});
+  }
+  function editRow(x,day){
+    var row=el('div','task');row.style.display='block';
+    var box=el('div','stack');box.style.gap='8px';
+    var ti=el('input');ti.type='text';ti.value=x.title;ti.maxLength=120;ti.setAttribute('aria-label',t('stepTitle'));
+    var hi=el('input');hi.type='text';hi.value=x.hint||'';hi.maxLength=200;hi.placeholder=t('stepNote');hi.setAttribute('aria-label',t('stepNote'));
+    var steps=(x.steps||[]).slice(),sl=el('div','stack');sl.style.gap='6px';
+    function drawSteps(){
+      sl.textContent='';
+      steps.forEach(function(st,i){
+        var r=el('div','row2');r.style.alignItems='center';
+        var inp=el('input');inp.type='text';inp.value=st;inp.maxLength=120;inp.setAttribute('aria-label',t('addSub'));
+        inp.addEventListener('input',function(){steps[i]=inp.value});
+        var rm=el('button','mini','×');rm.type='button';rm.setAttribute('aria-label',t('remove'));
+        rm.addEventListener('click',function(){steps.splice(i,1);drawSteps()});
+        r.appendChild(inp);r.appendChild(rm);sl.appendChild(r);
+      });
+    }
+    drawSteps();
+    var add=el('button','mini',t('addSub'));add.type='button';add.style.alignSelf='flex-start';
+    add.addEventListener('click',function(){if(steps.length<8){steps.push('');drawSteps();var q=sl.querySelectorAll('input');if(q.length)q[q.length-1].focus()}});
+    var mv=el('select');mv.setAttribute('aria-label',t('moveTo'));
+    var cur=S.plan.days.indexOf(day);
+    S.plan.days.forEach(function(d,i){var o=el('option',null,t('moveTo')+': '+t('dayOf',{a:i+1,b:S.plan.days.length}));o.value=String(i);mv.appendChild(o)});
+    mv.value=String(cur);
+    var r2=el('div','row2');r2.style.alignItems='center';
+    var sv1=el('button','btn',t('save'));sv1.type='button';
+    var cn=el('button','btn ghost',t('cancel'));cn.type='button';
+    var dl=el('button','mini',t('remove'));dl.type='button';
+    sv1.addEventListener('click',function(){
+      var nt=ti.value.trim()||x.title;
+      if(nt!==x.title)delete x.explain;
+      x.title=nt;x.hint=hi.value.trim();
+      x.steps=steps.map(function(z){return z.trim()}).filter(Boolean);
+      var to=+mv.value;
+      if(to!==cur){day.tasks=day.tasks.filter(function(y){return y!==x});S.plan.days[to].tasks.push(x)}
+      ed=null;sv();render();
+    });
+    cn.addEventListener('click',function(){ed=null;render()});
+    dl.addEventListener('click',function(){day.tasks=day.tasks.filter(function(y){return y!==x});ed=null;sv();render()});
+    r2.appendChild(sv1);r2.appendChild(cn);r2.appendChild(dl);
+    box.appendChild(ti);box.appendChild(hi);box.appendChild(sl);box.appendChild(add);box.appendChild(mv);box.appendChild(r2);
+    row.appendChild(box);
+    return row;
+  }
+  function taskRow(x,day){
+    if(ed===x)return editRow(x,day);
+    var id='t'+(uid++);
+    var row=el('div','task');
+    var cb=el('input');cb.type='checkbox';cb.id=id;cb.checked=!!x.done;
+    cb.addEventListener('change',function(){x.done=cb.checked;x.doneAt=cb.checked?today():null;x.doneTime=cb.checked?hhmm():null;sv();render();if(cb.checked){var tq=totals(day.tasks);if(tq[1]&&tq[0]===tq[1])celebrate()}});
+    var body=el('div','body');
+    var lb=el('label',null,x.title);lb.htmlFor=id;
+    if(x.carried)lb.appendChild(el('span','cr',t('carried')));
+    body.appendChild(lb);
+    var meta=(x.hint||'')+(x.minutes?(x.hint?' · ':'')+t('mins',{n:x.minutes}):'');
+    if(meta)body.appendChild(el('small',null,meta));
+    if(pro&&x.res){var rs0=el('small','res',t('resLbl')+' '+x.res);body.appendChild(rs0)}
+    if(x.steps&&x.steps.length){var ul=el('ul','sub-steps');x.steps.forEach(function(st){ul.appendChild(el('li',null,st))});body.appendChild(ul)}
+    var acts=el('div','acts'),box=null;
+    if(!x.done){
+      var fb=el('button','mini',t('focus'));fb.type='button';
+      fb.addEventListener('click',function(){openFocus(x.title)});acts.appendChild(fb);
+    }
+    var eb0=el('button','mini',t('edit'));eb0.type='button';
+    eb0.addEventListener('click',function(){ed=x;render()});acts.appendChild(eb0);
+    if(!x.own&&pro){
+      box=el('div','explain');box.hidden=!x.explain;if(x.explain)box.textContent=x.explain;
+      var eb=el('button','mini',x.explain?t('hideExplain'):t('explain'));eb.type='button';
+      eb.addEventListener('click',function(){explainFor(x,box,eb)});
+      acts.appendChild(eb);
+    }
+    body.appendChild(acts);if(box)body.appendChild(box);
+    row.appendChild(cb);row.appendChild(body);return row;
+  }
+  function mood(tt,sk){
+    if(!tt[1])return t('moodEmpty');
+    var left=tt[1]-tt[0];
+    if(!left)return sk>1?t('moodDoneStreak',{n:sk}):t('moodDone');
+    if(left===tt[1])return t('moodStart');
+    return t('moodMid',{n:left});
+  }
+  function render(){
+    uid=0;
+    var res=$('result');
+    if(!S.plan){res.hidden=true;return}
+    res.hidden=false;
+    var p=S.plan,ti=idxOf(p),st=planStats(p),sk=streak();
+    $('goalTitle').textContent=p.title||autoTitle(p.goal);
+    $('goalLine').textContent=t('goalLine',{g:p.goal});
+    $('ring').style.setProperty('--p',st.pc);$('pct').textContent=st.pc+'%';
+    $('count').textContent=t('count',{a:st.done,b:st.total});
+    $('doneBanner').hidden=!st.complete;
+    $('streakN').textContent=sk;
+    $('freezeTxt').textContent=pro?t('freezeLbl',{n:S.freeze.left}):'';
+    var td=p.days[ti],tt=totals(td.tasks);
+    $('todayTag').textContent=t('dayOf',{a:ti+1,b:p.days.length});
+    $('mood').textContent=(ext.busy&&!tt[1])?t('extending'):mood(tt,sk);
+    var tl=$('todayTasks');tl.textContent='';
+    live(td.tasks).forEach(function(x){tl.appendChild(taskRow(x,td))});
+    var list=$('days-list');list.textContent='';
+    var lo=p.days.length>31?Math.max(0,ti-2):0,hi=p.days.length>31?Math.min(p.days.length,ti+14):p.days.length;
+    if(hi-lo<p.days.length)list.appendChild(el('p','note',t('nearDays')));
+    p.days.forEach(function(d,i){
+      if(i<lo||i>=hi)return;
+      var dt=el('details','day');
+      var sm=el('summary');sm.appendChild(el('b',null,t('dayOf',{a:i+1,b:p.days.length})+(i===ti?' · '+t('todayWord'):'')));
+      var c=totals(d.tasks);sm.appendChild(el('span',null,c[0]+'/'+c[1]));
+      dt.appendChild(sm);
+      live(d.tasks).forEach(function(x){dt.appendChild(taskRow(x,d))});
+      list.appendChild(dt);
+    });
+    $('toNotify').textContent=S.notify.on?t('remindIn',{t:S.notify.time}):t('remindOff');
+    $('srcNote').textContent=p.ai?(p.lite&&!pro?t('srcLite'):t('srcAI')):(pro?t('srcNoAI'):t('srcBasic'));
+    renderEasy(p,ti);
+    renderFocus();renderReview();renderRate(sk);renderPro();
+    if(p.gen&&p.gen<p.days.length&&ti>=p.gen-3&&!ext.busy&&p.extTry!==today()){p.extTry=today();extendPlan(p)}
+    if(!$('shareBox').hidden)renderShare();
+  }
+
+  /* ---------- таймер фокуса ---------- */
+  function fmtT(s){s=Math.max(0,Math.ceil(s));return pad(Math.floor(s/60))+':'+pad(s%60)}
+  function fTick(){
+    if(!F.running)return;
+    F.left=(F.endAt-Date.now())/1000;
+    if(F.left<=0){F.left=0;F.running=false;F.done=true;clearInterval(F.iv);renderFocus();return}
+    var e=$('focusTime');if(e)e.textContent=fmtT(F.left);
+  }
+  function fStart(){
+    if(F.left<=0)F.left=F.total;
+    F.endAt=Date.now()+F.left*1000;F.running=true;F.done=false;
+    clearInterval(F.iv);F.iv=setInterval(fTick,250);renderFocus();
+  }
+  function fPause(){F.left=(F.endAt-Date.now())/1000;F.running=false;clearInterval(F.iv);renderFocus()}
+  function fReset(m){if(m)F.total=m*60;F.left=F.total;F.running=false;F.done=false;clearInterval(F.iv);renderFocus()}
+  function fClose(){F.active=false;F.running=false;clearInterval(F.iv);renderFocus()}
+  function openFocus(title){
+    F.active=true;F.task=title;fReset();
+    var b=$('focusBox');if(b&&b.scrollIntoView)b.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  function renderFocus(){
+    var b=$('focusBox');b.textContent='';
+    b.hidden=!F.active;if(!F.active)return;
+    b.appendChild(el('h3',null,t('focus')));
+    b.appendChild(el('p','note',F.task));
+    var tm=el('p','timer',fmtT(F.left));tm.id='focusTime';tm.setAttribute('role','timer');b.appendChild(tm);
+    if(F.done){var dn=el('p','note',t('focusDone'));dn.setAttribute('role','status');b.appendChild(dn)}
+    if(!F.running){
+      var ch=el('div','chips');
+      [15,25,45].forEach(function(m){
+        var c=el('button','chip',t('mins',{n:m}).replace('~',''));c.type='button';c.setAttribute('aria-pressed',F.total===m*60?'true':'false');
+        c.addEventListener('click',function(){fReset(m)});ch.appendChild(c);
+      });
+      b.appendChild(ch);
+    }
+    var r=el('div','row2');r.style.alignItems='center';
+    var go1=el('button','btn',F.running?t('pause'):t('start'));go1.type='button';
+    go1.addEventListener('click',function(){F.running?fPause():fStart()});
+    var rs=el('button','btn ghost',t('reset'));rs.type='button';rs.addEventListener('click',function(){fReset()});
+    var cl=el('button','btn ghost',t('close'));cl.type='button';cl.addEventListener('click',fClose);
+    r.appendChild(go1);r.appendChild(rs);r.appendChild(cl);b.appendChild(r);
+  }
+
+  /* ---------- итог дня ---------- */
+  function renderReview(){
+    var b=$('reviewBox');b.textContent='';
+    b.appendChild(el('h3',null,t('review')));
+    var r=S.reviews[today()];
+    if(r){
+      b.appendChild(el('p','note',t('reviewToday',{m:t('moods')[r.mood]})));
+      if(r.reply)b.appendChild(el('div','answer',r.reply));
+      return;
+    }
+    if(!rv.open){
+      var o=el('button','btn ghost',t('reviewOpen'));o.type='button';o.style.alignSelf='flex-start';
+      o.addEventListener('click',function(){rv.open=true;rv.mood=null;renderReview()});b.appendChild(o);return;
+    }
+    b.appendChild(el('p','note',t('reviewQ')));
+    var m=el('div','rvmoods');
+    t('moods').forEach(function(lab,i){
+      var c=el('button','chip',lab);c.type='button';c.setAttribute('aria-pressed',rv.mood===i?'true':'false');
+      c.addEventListener('click',function(){rv.mood=i;renderReview();var q=$('rvNote');if(q)q.focus()});m.appendChild(c);
+    });
+    b.appendChild(m);
+    var q=el('textarea');q.id='rvNote';q.placeholder=t('notePh');q.setAttribute('aria-label',t('notePh'));b.appendChild(q);
+    var sb=el('button','btn',t('saveReview'));sb.type='button';sb.style.alignSelf='flex-start';
+    sb.addEventListener('click',async function(){
+      if(rv.mood==null||rv.busy)return;
+      rv.busy=true;sb.disabled=true;
+      var note=q.value.trim(),p=S.plan,tt=totals(p.days[idxOf(p)].tasks),reply=t('replies')[rv.mood];
+      if(pro){
+        try{
+          reply=await ai('The person\'s goal: "'+p.goal+'". Today they completed '+tt[0]+' of '+tt[1]+' steps. They describe the day as "'+['great','okay','hard'][rv.mood]+'".'+(note?' Their note: "'+note.slice(0,300)+'".':'')+' Write a short supportive reply (max 3 sentences) with one concrete suggestion for tomorrow.'+lg(),{cache:false});
+        }catch(e){}
+      }
+      S.reviews[today()]={mood:rv.mood,note:note,reply:reply};
+      rv.open=false;rv.busy=false;sv();renderReview();
+    });
+    b.appendChild(sb);
+  }
+
+  /* ---------- поделиться ---------- */
+  function shareText(){
+    var p=S.plan,st=planStats(p);
+    return t('shareText',{g:p.goal,title:p.title,a:st.done,b:st.total,app:t('name')});
+  }
+  function renderShare(){
+    var b=$('shareBox');b.textContent='';
+    b.appendChild(el('h3',null,t('shareTitle')));
+    b.appendChild(el('p','note',t('shareHint')));
+    var ta=el('textarea');ta.id='shareTa';ta.readOnly=true;ta.value=shareText();ta.rows=5;ta.setAttribute('aria-label',t('shareTitle'));b.appendChild(ta);b.appendChild(el('p','note',t('partnerNote')));
+    b.appendChild(el('p','note',t('partnerNote')));
+    var r=el('div','row2');r.style.alignItems='center';
+    var cp=el('button','btn',t('copy'));cp.type='button';
+    cp.addEventListener('click',function(){
+      var done=function(){cp.textContent=t('copied')};
+      try{navigator.clipboard.writeText(ta.value).then(done).catch(function(){ta.select()})}catch(e){ta.select()}
+    });
+    var cl=el('button','btn ghost',t('close'));cl.type='button';cl.addEventListener('click',function(){$('shareBox').hidden=true});
+    r.appendChild(cp);r.appendChild(cl);b.appendChild(r);
+  }
+
+  /* ---------- Pro-блоки на экране «Сегодня» ---------- */
+  function renderPro(){
+    var box=$('pro');box.textContent='';
+    if(!pro){
+      var b0=el('button','mini',t('whatPro'));b0.type='button';b0.style.alignSelf='flex-start';
+      b0.addEventListener('click',openDrawer);box.appendChild(b0);return;
+    }
+    var p=S.plan,ti=idxOf(p);
+
+    if((p.tips&&p.tips.length)||(p.road&&p.road.length)||(p.gen&&p.gen<p.days.length)){
+      var sg=el('div','panel');
+      var hs=el('h3',null,t('stratTitle'));hs.appendChild(el('span','pro-tag','PRO'));sg.appendChild(hs);
+      if(p.measure){var ms=el('p',null);ms.appendChild(el('b',null,t('stratMeasure')+' '));ms.appendChild(document.createTextNode(p.measure));sg.appendChild(ms)}
+      if(p.road&&p.road.length){
+        sg.appendChild(el('b',null,t('roadTitle')));
+        var rl=el('ul','sub-steps');p.road.forEach(function(x){rl.appendChild(el('li',null,t('dayRange',{a:x.from,b:x.to})+': '+x.title))});sg.appendChild(rl);
+      }
+      if(p.tips&&p.tips.length){var tl=el('ul','sub-steps');p.tips.forEach(function(x){tl.appendChild(el('li',null,x))});sg.appendChild(tl)}
+      if(p.gen&&p.gen<p.days.length){
+        sg.appendChild(el('p','note',t('genNote',{g:p.gen,n:p.days.length})));
+        var eb2=el('button','mini',t('extendBtn'));eb2.type='button';eb2.style.alignSelf='flex-start';eb2.disabled=ext.busy;
+        eb2.addEventListener('click',function(){p.extTry=today();extendPlan(p)});sg.appendChild(eb2);
+      }
+      box.appendChild(sg);
+    }
+    var st=el('div','panel');
+    var h1=el('h3',null,t('stats'));h1.appendChild(el('span','pro-tag','PRO'));st.appendChild(h1);
+    var bars=el('div','bars'),labs=el('div','barlabels'),mins=0;
+    var blo=p.days.length>31?Math.max(0,ti-13):0,bhi=p.days.length>31?ti+1:p.days.length;
+    p.days.forEach(function(d,i){
+      live(d.tasks).forEach(function(x){if(x.done)mins+=x.minutes||0});
+      if(i<blo||i>=bhi)return;
+      var c=totals(d.tasks),f=c[1]?c[0]/c[1]:0;
+      var bar=el('div','bar'+(c[0]?'':' empty')+(i===ti?' now':''));
+      var fill=el('i');fill.style.height=Math.max(f*100,4)+'%';bar.appendChild(fill);bars.appendChild(bar);
+      labs.appendChild(el('span',null,String(i+1)));
+    });
+    st.appendChild(bars);st.appendChild(labs);
+    st.appendChild(el('p','note',t('statsNote')+(mins?' '+t('statsMin',{n:mins}):'')));
+    box.appendChild(st);
+
+    var co=el('div','panel');
+    var h2=el('h3',null,t('coach'));h2.appendChild(el('span','pro-tag','PRO'));co.appendChild(h2);
+    var q=el('textarea');q.id='coachQ';q.placeholder=t('coachPh');q.setAttribute('aria-label',t('coach'));
+    var row=el('div','row2');
+    var ask=el('button','btn',t('askCoach'));ask.type='button';
+    var adj=el('button','btn ghost',t('adjust'));adj.type='button';
+    var wk=el('button','btn ghost',t('weekly'));wk.type='button';
+    row.appendChild(ask);row.appendChild(adj);row.appendChild(wk);
+    var ans=el('div','answer');ans.hidden=true;
+    co.appendChild(q);co.appendChild(row);co.appendChild(ans);
+    function fail(e,btn){ans.textContent=(e&&e.message==='na')?t('aiDown'):t('retry');btn.disabled=false}
+    ask.addEventListener('click',async function(){
+      var text=q.value.trim();if(!text){q.focus();return}
+      ask.disabled=true;ans.hidden=false;ans.textContent=t('thinking');
+      try{
+        var td=live(p.days[ti].tasks).map(function(x){return (x.done?'[done] ':'[not done] ')+x.title}).join('; ');
+        ans.textContent=await ai('You are a warm, concrete productivity coach. The person\'s goal: "'+p.goal+'". Today (day '+(ti+1)+' of '+p.days.length+'): '+td+'. Question: "'+text.slice(0,500)+'". Answer in up to 6 sentences with one concrete action for today. No lists, no preamble.'+lg(),{cache:false});
+        ask.disabled=false;
+      }catch(e){fail(e,ask)}
+    });
+    adj.addEventListener('click',async function(){
+      adj.disabled=true;ans.hidden=false;ans.textContent=t('adjusting');
+      var rest=Math.min(14,p.days.length-ti);
+      var per=Math.min(3,Math.max(1,Math.max.apply(null,p.days.map(function(d){return live(d.tasks).filter(function(x){return !x.own}).length}))));
+      var done=[],todo=[];
+      p.days.forEach(function(d){live(d.tasks).forEach(function(x){(x.done?done:todo).push(x.title)})});
+      try{
+        var r=await aiJson('The person\'s goal: "'+p.goal+'". Already done: '+(done.join('; ')||'nothing')+'. Not done yet: '+(todo.join('; ')||'nothing')+'. Days left including today: '+rest+'. Write a new realistic plan for these '+rest+' days: catch up on what was missed first, do not overload the person.'+lg()+' Return ONLY JSON {"days":[{"tasks":[{"title":"...","hint":"...","minutes":20,"steps":["...","..."]}]}]}. Exactly '+rest+' days and exactly '+per+' tasks per day. title max 70 chars, hint max 110.');
+        var nd=mapDays(r,rest,per);
+        var kept=p.days[ti].tasks.filter(function(x){return !x.moved&&(x.done||x.own)});
+        nd[0].tasks=kept.concat(nd[0].tasks);
+        p.days=p.days.slice(0,ti).concat(nd).concat(p.days.slice(ti+rest));if(p.gen&&p.gen<ti+rest)p.gen=ti+rest;p.ai=true;sv();render();
+      }catch(e){ans.textContent=(e&&e.message==='na')?t('aiDown'):t('adjustFail');adj.disabled=false}
+    });
+    wk.addEventListener('click',async function(){
+      wk.disabled=true;ans.hidden=false;ans.textContent=t('thinking');
+      var cnt={},rows=[];
+      for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);cnt[fmt(d)]=0}
+      S.plans.forEach(function(pl){pl.days.forEach(function(dd){dd.tasks.forEach(function(x){if(x.done&&x.doneAt&&cnt[x.doneAt]!=null)cnt[x.doneAt]++})})});
+      Object.keys(cnt).forEach(function(k){rows.push(k+': '+cnt[k])});
+      var moods=Object.keys(S.reviews).filter(function(k){return cnt[k]!=null}).map(function(k){return k+': '+['great','okay','hard'][S.reviews[k].mood]});
+      try{
+        ans.textContent=await ai('Write a short weekly report (max 6 sentences) for the person working on the goal "'+p.goal+'". Steps completed per day over the last 7 days: '+rows.join(', ')+'. Current streak: '+streak()+' days. Day moods: '+(moods.join(', ')||'no data')+'. Name what went well, what to improve, and give one suggestion for next week. Warm tone, no lists.'+lg(),{cache:false});
+        wk.disabled=false;
+      }catch(e){fail(e,wk)}
+    });
+    box.appendChild(co);
+
+    var hb=el('div','panel');
+    var h3=el('h3',null,t('habits'));h3.appendChild(el('span','pro-tag','PRO'));hb.appendChild(h3);
+    var dates=[];for(var k=6;k>=0;k--){var d0=new Date();d0.setDate(d0.getDate()-k);dates.push(d0)}
+    S.habits.forEach(function(h){
+      var nm=h.k?t(h.k):h.name;
+      var r=el('div','habit');r.appendChild(el('span','n',nm));
+      var dots=el('div','dots');
+      dates.forEach(function(d,i){
+        var key=fmt(d),bt=el('button','dot'+(h.log[key]?' on':'')+(i===6?' now':''),String(d.getDate()));
+        bt.type='button';bt.setAttribute('aria-label',nm+', '+key);bt.setAttribute('aria-pressed',h.log[key]?'true':'false');
+        bt.addEventListener('click',function(){if(h.log[key])delete h.log[key];else h.log[key]=1;sv();renderPro()});
+        dots.appendChild(bt);
+      });
+      r.appendChild(dots);hb.appendChild(r);
+    });
+    var af=el('form','addrow');
+    var hi=el('input');hi.type='text';hi.id='habitName';hi.placeholder=t('newHabit');hi.maxLength=40;hi.setAttribute('aria-label',t('newHabit'));
+    var hbtn=el('button','btn ghost',t('add'));hbtn.type='submit';
+    af.appendChild(hi);af.appendChild(hbtn);
+    af.addEventListener('submit',function(ev){
+      ev.preventDefault();var v=hi.value.trim();if(!v||S.habits.length>=6)return;
+      S.habits.push({name:v,log:{}});sv();renderPro();
+    });
+    hb.appendChild(af);
+    box.appendChild(hb);
+  }
+
+  /* ---------- календарь, оценка, достижения ---------- */
+  function dayTime(day){var n=S.notify;return (n.wkend&&(day.getDay()===0||day.getDay()===6))?n.timeEnd:n.time}
+  function icsEsc(x){return String(x||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+  function icsAt(day,min){return day.getFullYear()+pad(day.getMonth()+1)+pad(day.getDate())+'T'+pad(Math.floor(min/60)%24)+pad(min%60)+'00'}
+  function buildIcs(p){
+    var a=p.start.split('-'),st=new Date(+a[0],+a[1]-1,+a[2]),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    var stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+    var o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Step by Step//EN','CALSCALE:GREGORIAN'],n=0;
+    p.days.forEach(function(d,i){
+      var day=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i);
+      if(day<t0)return;
+      var off=toMin(dayTime(day));
+      live(d.tasks).forEach(function(x,k){
+        if(x.done)return;
+        var dur=x.minutes||20;
+        o.push('BEGIN:VEVENT','UID:'+p.id+'-'+i+'-'+k+'@shag','DTSTAMP:'+stamp,'DTSTART:'+icsAt(day,off),'DURATION:PT'+dur+'M','SUMMARY:'+icsEsc(x.title));
+        if(x.hint)o.push('DESCRIPTION:'+icsEsc(x.hint));
+        o.push('END:VEVENT');n++;off+=dur+5;
+      });
+    });
+    o.push('END:VCALENDAR');
+    return {text:o.join('\r\n')+'\r\n',n:n};
+  }
+  function renderRate(sk){
+    var b=$('rateBox');b.textContent='';
+    var on=sk>=7&&!S.rated&&S.rateLater!==today();
+    b.hidden=!on;if(!on)return;
+    b.appendChild(el('h3',null,t('rateTitle')));
+    b.appendChild(el('p','note',t('rateText',{n:sk})));
+    var r=el('div','row2');
+    var y=el('button','btn',t('rateBtn'));y.type='button';
+    y.addEventListener('click',function(){S.rated=true;sv();b.textContent='';b.appendChild(el('p','note',t('rateThanks')))});
+    var n=el('button','btn ghost',t('rateLater'));n.type='button';
+    n.addEventListener('click',function(){S.rateLater=today();sv();b.hidden=true});
+    r.appendChild(y);r.appendChild(n);b.appendChild(r);
+  }
+  function renderAch(v){
+    var p=el('div','panel');p.appendChild(el('h3',null,t('achTitle')));
+    var best=bestStreak(),steps=0,full=false;
+    S.plans.forEach(function(pl){var q=planStats(pl);steps+=q.done;if(q.complete)full=true});
+    var def=[best>=3,best>=7,best>=30,best>=100,steps>=10,steps>=50,steps>=100,full];
+    var g=el('div','ach');
+    t('ach').forEach(function(lab,i){g.appendChild(el('div',def[i]?'on':'',lab+(def[i]?' ✓':'')))});
+    p.appendChild(g);
+    p.appendChild(el('p','note',pro?t('freezeInfo',{n:S.freeze.left}):t('freezeFree')));
+    if(!pro){var b=el('button','mini',t('whatPro'));b.type='button';b.style.alignSelf='flex-start';b.addEventListener('click',openDrawer);p.appendChild(b)}
+    v.appendChild(p);
+  }
+
+  /* ---------- список планов ---------- */
+  function planCardEl(p){
+    var s=planStats(p);
+    var c=el('article','pl'+(p===S.plan?' cur':''));
+    var h=el('header');h.appendChild(el('h3',null,p.title||autoTitle(p.goal)));
+    var lab=s.complete?t('stDone'):(s.late?t('stLate'):(s.done?t('stRun'):t('stNew')));
+    h.appendChild(el('span','st '+(s.complete?'ok':(s.late?'late':(s.done?'run':''))),lab));
+    c.appendChild(h);
+    c.appendChild(el('p','goal',t('goalLine',{g:p.goal})));
+    var bar=el('div','pbar');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',String(s.pc));bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');
+    var f=el('i');f.style.width=s.pc+'%';bar.appendChild(f);c.appendChild(bar);
+    var m=el('div','meta');m.appendChild(el('span',null,t('steps',{a:s.done,b:s.total,p:s.pc})));
+    m.appendChild(el('span',null,s.complete?t('daysCount',{n:p.days.length}):t('dayLbl',{a:s.day,b:p.days.length})));c.appendChild(m);
+    var r=el('div','row2');
+    var open=el('button','btn',p===S.plan?t('openToday'):t('open'));open.type='button';
+    open.addEventListener('click',function(){S.plan=p;S.curId=p.id;sv();render();go('plan');window.scrollTo({top:0})});
+    var del=el('button','btn ghost',t('del'));del.type='button';var armed=false,tm=0;
+    del.addEventListener('click',function(){
+      if(!armed){armed=true;del.textContent=t('delSure');tm=setTimeout(function(){armed=false;del.textContent=t('del')},3000);return}
+      clearTimeout(tm);
+      S.plans=S.plans.filter(function(x){return x!==p});
+      if(S.plan===p){S.plan=S.plans[0]||null;S.curId=S.plan?S.plan.id:null}
+      sv();render();renderPlans();
+    });
+    r.appendChild(open);r.appendChild(del);c.appendChild(r);
+    return c;
+  }
+  function renderPlans(){
+    S.plans.forEach(rollover);
+    var v=$('v-plans');v.textContent='';
+    var head=el('div','actions');head.appendChild(el('h2','vt',t('myPlans')));
+    var nb=el('button','btn',t('newPlanBtn'));nb.type='button';nb.addEventListener('click',function(){go('new')});
+    head.appendChild(nb);v.appendChild(head);
+    var done=S.plans.filter(function(p){return planStats(p).complete}).length;
+    v.appendChild(el('p','sub',S.plans.length?t('plansSummary',{a:S.plans.length,b:done}):t('noPlans')));
+    var list=el('div','stack');list.style.gap='12px';
+    S.plans.forEach(function(p){list.appendChild(planCardEl(p))});
+    v.appendChild(list);
+    if(!pro){
+      var n=el('p','note',t('freeLimitNote',{n:FREE_LIMIT,a:S.plans.length})+' ');
+      var b=el('button','mini',t('whatPro'));b.type='button';b.addEventListener('click',openDrawer);n.appendChild(b);v.appendChild(n);
+    }
+    renderWeek(v);renderJournal(v);renderAch(v);
+  }
+
+  /* ---------- новый план и первый запуск ---------- */
+  function buildChips(){
+    var c=$('chips');c.textContent='';
+    t('ex').forEach(function(g){
+      var b=el('button','chip',g);b.type='button';
+      b.addEventListener('click',function(){$('goal').value=g});c.appendChild(b);
+    });
+  }
+  function fillSel(sel,opts,def){
+    var cur=sel.value||def;sel.textContent='';
+    opts.forEach(function(o){
+      var op=el('option',null,o.label+(o.pro&&!pro?' (Pro)':''));op.value=String(o.v);op.disabled=!!(o.pro&&!pro);sel.appendChild(op);
+    });
+    sel.value=cur;
+    if(sel.selectedOptions[0]&&sel.selectedOptions[0].disabled)sel.value=def;
+  }
+  function paintPlan(){
+    $('planchipTag').textContent=pro?'PRO':'FREE';$('planchip').classList.toggle('pro',pro);
+    fillSel($('days'),[7,14,30,180,365].map(function(n,i){return {v:n,label:t('durs')[i],pro:n>30}}),'7');
+    var lo=t('load');
+    fillSel($('load'),[1,2,3].map(function(n){return {v:n,label:lo[n-1],pro:n===3}}),'2');
+  }
+  function paintWiz(){
+    document.querySelectorAll('#form .step').forEach(function(s){
+      var n=+s.dataset.step;s.hidden=wizMode?(n!==1):(n===3);
+    });
+    var dots=$('wizDots');dots.hidden=true;dots.textContent='';
+    if(false){
+      for(var i=1;i<=3;i++){var d=el('i',i<=wizStep?'on':'');dots.appendChild(d)}
+      dots.appendChild(el('span','note',t('stepOf',{a:wizStep,b:3})));
+    }
+    $('wizBack').hidden=true;
+    $('makeBtn').textContent=t('create');
+  }
+  function prepNew(){
+    wizMode=!S.onboarded&&!S.plans.length;
+    if(!wizMode)wizStep=1;
+    var ok=canCreate();
+    $('limitBox').hidden=ok;$('form').hidden=!ok;$('askBox').hidden=true;
+    $('newBack').hidden=!S.plans.length;
+    $('newTitle').textContent=S.plans.length?t('newPlan'):t('goalQ');
+    $('newSub').textContent=S.plans.length?t('subNext'):t('subFirst');
+    $('obTime').value=S.notify.time;
+    buildChips();paintPlan();paintWiz();paintGoalTools();
+    if(!S.plans.length&&!lastFocus){try{$('goal').focus({preventScroll:true})}catch(e){}}
+  }
+  function paintFirst(){document.body.classList.toggle('first',!S.plans.length&&curView==='new')}
+  function paintGoalTools(){
+    var v=$('voiceBtn'),p=$('photoBtn');
+    v.hidden=!dict;v.textContent=dictOn?t('voiceStop'):t('voice');v.setAttribute('aria-pressed',dictOn?'true':'false');
+    p.hidden=!imgOK;p.textContent=t('photo')+(pro?'':' · PRO');
+    $('photoHint').textContent=(imgOK&&pro)?t('photoHint'):'';
+  }
+
+  async function askQs(g){
+    var k=pro?3:1;
+    var r=await aiJson('The person wants to reach this goal: "'+g+'". To make a precise plan, ask '+k+' short clarifying question'+(k>1?'s':'')+' that matter most for THIS goal (for example current level, deadline, available equipment, limits). Each question has 3 or 4 short answer options. Return ONLY JSON: {"questions":[{"q":"...","options":["...","..."]}]}.'+lg());
+    return (Array.isArray(r.questions)?r.questions:[]).slice(0,k).map(function(x){
+      return {q:String(x.q||'').slice(0,160),options:(Array.isArray(x.options)?x.options:[]).slice(0,4).map(function(o){return String(o).slice(0,60)})};
+    }).filter(function(x){return x.q&&x.options.length>=2});
+  }
+  function showAsk(g,n,per,qs){
+    var b=$('askBox');b.textContent='';$('form').hidden=true;b.hidden=false;
+    b.appendChild(el('h3',null,t('askTitle')));
+    var ans=qs.map(function(){return null});
+    qs.forEach(function(q,i){
+      var w=el('div','q');w.appendChild(el('b',null,q.q));
+      var ch=el('div','chips');
+      q.options.forEach(function(o){
+        var c=el('button','chip',o);c.type='button';c.setAttribute('aria-pressed','false');
+        c.addEventListener('click',function(){ans[i]=o;ch.querySelectorAll('.chip').forEach(function(z){z.setAttribute('aria-pressed',z===c?'true':'false')})});
+        ch.appendChild(c);
+      });
+      w.appendChild(ch);b.appendChild(w);
+    });
+    var r=el('div','row2');
+    var go1=el('button','btn',t('create'));go1.type='button';
+    go1.addEventListener('click',function(){
+      var ctx=qs.map(function(q,i){return ans[i]?q.q+' '+ans[i]:''}).filter(Boolean).join('; ');
+      doCreate(g,n,per,ctx);
+    });
+    var sk=el('button','btn ghost',t('askSkip'));sk.type='button';
+    sk.addEventListener('click',function(){doCreate(g,n,per,'')});
+    r.appendChild(go1);r.appendChild(sk);b.appendChild(r);
+    var f=b.querySelector('.chip');if(f)f.focus();
+  }
+  function doCreate(g,n,per,ctx){
+    var btn=$('makeBtn');
+    $('askBox').hidden=true;$('form').hidden=false;
+    btn.disabled=true;btn.textContent=t('makingAI');
+    return makePlan(g,n,per,ctx).then(function(p){
+      if(wizMode)S.notify.time=$('obTime').value||'19:00';
+      S.onboarded=true;wizMode=false;wizStep=1;
+      p.id=newId();p.rolled=today();S.plans.unshift(p);S.plan=p;S.curId=p.id;sv();render();
+      $('goal').value='';
+      go('plan');window.scrollTo({top:0});
+    }).finally(function(){btn.disabled=false;paintWiz()});
+  }
+  /* режим минимума, праздник */
+  function startEasy(p,ti){
+    var ls=live(p.days[ti].tasks),keep=null,nxt=p.days[ti+1];
+    ls.forEach(function(x){
+      if(x.done)return;
+      if(!keep){keep=x;return}
+      if(nxt){x.moved=true;nxt.tasks.push({title:x.title,hint:x.hint,minutes:x.minutes,steps:x.steps,res:x.res,own:x.own,carried:true,done:false})}
+    });
+    p.easy=today();sv();render();
+  }
+  function renderEasy(p,ti){
+    var b=$('easyBox');b.textContent='';
+    if(p.easy===today()){b.appendChild(el('p','note',t('easyNote')));return}
+    var und=live(p.days[ti].tasks).filter(function(x){return !x.done});
+    if(und.length>1&&ti<p.days.length-1){
+      var bt=el('button','mini',t('easyBtn'));bt.type='button';bt.addEventListener('click',function(){startEasy(p,ti)});b.appendChild(bt);
+    }
+  }
+  function celebrate(){
+    try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+    var c=el('div','confetti');c.setAttribute('aria-hidden','true');
+    var cols=['var(--accent)','var(--accent2)','var(--today)','var(--ink)'];
+    for(var i=0;i<40;i++){
+      var q=el('i');q.style.left=(Math.random()*100)+'%';q.style.background=cols[i%4];
+      q.style.animationDelay=(Math.random()*.5)+'s';q.style.animationDuration=(1.4+Math.random())+'s';c.appendChild(q);
+    }
+    document.body.appendChild(c);setTimeout(function(){if(c.parentNode)c.parentNode.removeChild(c)},2900);
+  }
+  /* итог недели и дневник */
+  function renderWeek(v){
+    var p=el('div','panel');p.appendChild(el('h3',null,t('weekTitle')));
+    var cnt={};
+    S.plans.forEach(function(pl){pl.days.forEach(function(d){d.tasks.forEach(function(x){if(x.done&&x.doneAt)cnt[x.doneAt]=(cnt[x.doneAt]||0)+1})})});
+    var cur=0,prev=0,act=0,best=null,bestN=0,keys=[],bars=el('div','bars'),labs=el('div','barlabels'),mx=1;
+    for(var i=13;i>=0;i--){
+      var d=new Date();d.setDate(d.getDate()-i);var k=fmt(d),c=cnt[k]||0;
+      if(i<7){cur+=c;if(c)act++;if(c>bestN){bestN=c;best=d}keys.push([d,c]);if(c>mx)mx=c}else prev+=c;
+    }
+    if(!cur&&!prev){p.appendChild(el('p','note',t('weekNone')));v.appendChild(p);return}
+    keys.forEach(function(x){
+      var bar=el('div','bar'+(x[1]?'':' empty'));var f=el('i');f.style.height=Math.max(x[1]*100/mx,4)+'%';bar.appendChild(f);bars.appendChild(bar);
+      labs.appendChild(el('span',null,dfmt(x[0],{weekday:'narrow'})));
+    });
+    p.appendChild(bars);p.appendChild(labs);
+    p.appendChild(el('p','note',t('weekSteps',{a:cur,b:prev})+' '+t('weekDays',{n:act})+(best?' '+t('weekBest',{d:dfmt(best,{weekday:'long'})}):'')));
+    v.appendChild(p);
+  }
+  function renderJournal(v){
+    var p=el('div','panel');p.appendChild(el('h3',null,t('jrTitle')));
+    var f=el('form','addrow');
+    var inp=el('input');inp.type='text';inp.maxLength=200;inp.placeholder=t('jrPh');inp.setAttribute('aria-label',t('jrPh'));
+    var ab=el('button','btn ghost',t('jrAdd'));ab.type='submit';
+    f.appendChild(inp);f.appendChild(ab);
+    f.addEventListener('submit',function(ev){
+      ev.preventDefault();var x=inp.value.trim();if(!x)return;
+      S.notes.unshift({d:today(),text:x});S.notes=S.notes.slice(0,200);sv();renderPlans();
+    });
+    p.appendChild(f);
+    var items=S.notes.map(function(n){return {d:n.d,text:n.text}});
+    Object.keys(S.reviews).forEach(function(k){var r=S.reviews[k];if(r&&r.note)items.push({d:k,text:r.note,mood:r.mood})});
+    items.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:0});
+    if(!items.length)p.appendChild(el('p','note',t('jrEmpty')));
+    items.slice(0,12).forEach(function(it){
+      var r=el('div','jr');var a=it.d.split('-');
+      r.appendChild(el('small',null,dfmt(new Date(+a[0],+a[1]-1,+a[2]),{day:'numeric',month:'short'})+(it.mood!=null?' · '+t('moods')[it.mood]:'')));
+      r.appendChild(el('span',null,it.text));p.appendChild(r);
+    });
+    v.appendChild(p);
+  }
+  /* внешний вид */
+  function applyUi(){
+    var r=document.documentElement;
+    if(viewerTheme===null)viewerTheme=r.getAttribute('data-theme')||'';
+    if(S.ui.theme==='auto'){if(viewerTheme)r.setAttribute('data-theme',viewerTheme);else r.removeAttribute('data-theme')}
+    else r.setAttribute('data-theme',S.ui.theme);
+    r.style.fontSize=Math.round((S.ui.font||1)*100)+'%';
+  }
+  function renderUiPanel(v){
+    var p=el('div','panel');p.appendChild(el('h3',null,t('uiTitle')));
+    var l1=el('label',null,t('theme'));l1.htmlFor='uiTheme';
+    var s1=el('select');s1.id='uiTheme';
+    ['auto','light','dark'].forEach(function(k,i){var o=el('option',null,t('themes')[i]);o.value=k;s1.appendChild(o)});
+    s1.value=S.ui.theme;s1.addEventListener('change',function(){S.ui.theme=s1.value;sv();applyUi()});
+    var l2=el('label',null,t('fontSz'));l2.htmlFor='uiFont';
+    var s2=el('select');s2.id='uiFont';
+    [1,1.12,1.25].forEach(function(k,i){var o=el('option',null,t('fonts')[i]);o.value=String(k);s2.appendChild(o)});
+    s2.value=String(S.ui.font||1);s2.addEventListener('change',function(){S.ui.font=+s2.value;sv();applyUi()});
+    p.appendChild(l1);p.appendChild(s1);p.appendChild(l2);p.appendChild(s2);v.appendChild(p);
+  }
+
+  /* ---------- настройки ---------- */
+  function effTone(){return pro?S.notify.tone:'soft'}
+  function effSecond(){return pro&&S.notify.second}
+  function inQuiet(m){
+    var n=S.notify;if(!n.quiet)return false;
+    var a=toMin(n.qFrom),b=toMin(n.qTo);
+    return a>b?(m>=a||m<b):(m>=a&&m<b);
+  }
+  function upcoming(){
+    var n=S.notify,out=[],now=new Date();
+    if(!n.on||!n.days.length)return out;
+    for(var i=0;i<14;i++){
+      var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
+      if(n.days.indexOf(d.getDay())<0)continue;
+      var slots=[[dayTime(d),t('upLabels')[0]]];
+      if(effSecond())slots.push([n.time2,t('upLabels')[1]]);
+      slots.forEach(function(sl){
+        var m=toMin(sl[0]);
+        if(inQuiet(m)){
+          var e=toMin(n.qTo);
+          if(toMin(n.qFrom)>e&&m>=toMin(n.qFrom))d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+          m=e;
+        }
+        var dt=new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(m/60),m%60);
+        if(dt>now)out.push({dt:dt,label:sl[1]});
+      });
+    }
+    out.sort(function(a,b){return a.dt-b.dt});
+    return out.slice(0,5);
+  }
+  function drawUpcoming(){
+    var ul=$('upList');if(!ul)return;ul.textContent='';
+    var list=upcoming();
+    if(!S.notify.on){ul.appendChild(el('li',null,t('upOff')));return}
+    if(!list.length){ul.appendChild(el('li',null,t('upNone')));return}
+    list.forEach(function(x){
+      var li=el('li');
+      li.appendChild(el('b',null,dfmt(x.dt,{weekday:'short',day:'numeric',month:'short'})+' · '+pad(x.dt.getHours())+':'+pad(x.dt.getMinutes())));
+      li.appendChild(el('span',null,x.label));ul.appendChild(li);
+    });
+  }
+  function notifCard(head,text){
+    var n=el('div','notif');n.appendChild(el('div','app'));
+    var d=el('div');d.appendChild(el('b',null,head));d.appendChild(el('p',null,text));n.appendChild(d);return n;
+  }
+  function addActions(card){
+    if(!S.plan)return;
+    var d=card.lastChild,row=el('div','row2');row.style.marginTop='8px';
+    var ok=el('button','mini',t('actDone'));ok.type='button';
+    var lt=el('button','mini',t('actLater'));lt.type='button';
+    ok.addEventListener('click',function(){
+      var x=live(S.plan.days[idxOf(S.plan)].tasks).filter(function(y){return !y.done})[0];
+      if(!x){row.replaceWith(el('p','note',t('allDoneMsg')));return}
+      x.done=true;x.doneAt=today();x.doneTime=hhmm();sv();render();
+      row.replaceWith(el('p','note',t('actMarked',{s:x.title})));
+    });
+    lt.addEventListener('click',function(){row.replaceWith(el('p','note',t('actSnooze')))});
+    row.appendChild(ok);row.appendChild(lt);d.appendChild(row);
+  }
+  function medianDone(){
+    var a=[];
+    S.plans.forEach(function(p){p.days.forEach(function(d){d.tasks.forEach(function(x){if(x.done&&x.doneTime)a.push(toMin(x.doneTime))})})});
+    if(a.length<5)return null;
+    a.sort(function(p,q){return p-q});
+    return {m:a[Math.floor(a.length/2)],n:a.length};
+  }
+  function swRow(par,lk,sk,id,on,cb){
+    par.appendChild(el('hr','sep'));
+    var r=el('div','setrow'),l=el('div'),lb=el('label',null,t(lk));lb.htmlFor=id;l.appendChild(lb);l.style.flex='1 1 0';l.style.minWidth='0';
+    if(sk)l.appendChild(el('small',null,t(sk)));
+    var sw=el('input','sw');sw.type='checkbox';sw.id=id;sw.setAttribute('role','switch');sw.checked=on;
+    sw.style.flex='none';sw.addEventListener('change',function(){cb(sw.checked)});
+    r.appendChild(l);r.appendChild(sw);par.appendChild(r);return sw;
+  }
+  function tmInput(id,val,lk,cb,dis){
+    var i=el('input');i.type='time';i.id=id;i.value=val;i.style.marginTop='0';i.disabled=!!dis;i.setAttribute('aria-label',t(lk));
+    i.addEventListener('change',function(){cb(i.value)});return i;
+  }
+  function touchRemind(){if(S.plan)$('toNotify').textContent=S.notify.on?t('remindIn',{t:S.notify.time}):t('remindOff')}
+  function renderSettings(){
+    var v=$('v-settings');v.textContent='';
+    var n=S.notify;
+    v.appendChild(el('h2','vt',t('notifTitle')));
+    v.appendChild(el('p','sub',t('notifSub')));
+
+    var p1=el('div','panel');
+    var r0=el('div','setrow');
+    var l0=el('div');var lb0=el('label',null,t('rem'));lb0.htmlFor='nOn';l0.appendChild(lb0);l0.appendChild(el('small',null,t('remSub')));
+    var sw0=el('input','sw');sw0.type='checkbox';sw0.id='nOn';sw0.setAttribute('role','switch');sw0.checked=n.on;
+    sw0.addEventListener('change',function(){n.on=sw0.checked;sv();drawUpcoming();touchRemind()});
+    r0.appendChild(l0);r0.appendChild(sw0);p1.appendChild(r0);
+    p1.appendChild(el('hr','sep'));
+
+    var r1=el('div','setrow');
+    var l1=el('div');var lb1=el('label',null,t('remTime'));lb1.htmlFor='nTime';l1.appendChild(lb1);l1.appendChild(el('small',null,t('remTimeSub')));
+    var t1=el('input');t1.type='time';t1.id='nTime';t1.value=n.time;t1.style.marginTop='0';
+    t1.addEventListener('change',function(){n.time=t1.value||'19:00';sv();drawUpcoming();touchRemind()});
+    r1.appendChild(l1);r1.appendChild(t1);p1.appendChild(r1);
+
+    var r2=el('div','setrow');
+    var l2=el('div');var lb2=el('label',null,t('eve'));lb2.htmlFor='nSecond';
+    if(!pro){lb2.appendChild(document.createTextNode(' '));lb2.appendChild(el('span','pro-tag','PRO'))}
+    l2.appendChild(lb2);l2.appendChild(el('small',null,t('eveSub')));
+    var rr=el('div','row2');rr.style.alignItems='center';
+    var t2=el('input');t2.type='time';t2.id='nTime2';t2.value=n.time2;t2.style.marginTop='0';t2.disabled=!pro||!n.second;t2.setAttribute('aria-label',t('eve'));
+    var sw2=el('input','sw');sw2.type='checkbox';sw2.id='nSecond';sw2.setAttribute('role','switch');sw2.checked=effSecond();sw2.disabled=!pro;
+    sw2.addEventListener('change',function(){n.second=sw2.checked;t2.disabled=!sw2.checked;sv();drawUpcoming()});
+    t2.addEventListener('change',function(){n.time2=t2.value||'21:00';sv();drawUpcoming()});
+    rr.appendChild(t2);rr.appendChild(sw2);r2.appendChild(l2);r2.appendChild(rr);p1.appendChild(r2);
+
+    p1.appendChild(el('hr','sep'));
+    var dl=el('div');dl.appendChild(el('label',null,t('weekdays')));
+    var chips=el('div','chips');chips.style.marginTop='8px';
+    for(var i=0;i<7;i++){(function(i){
+      var d=new Date(2026,0,5+i),dayIdx=d.getDay();
+      var c=el('button','chip',dfmt(d,{weekday:'short'}));c.type='button';c.setAttribute('aria-pressed',n.days.indexOf(dayIdx)>=0?'true':'false');
+      c.addEventListener('click',function(){
+        var k=n.days.indexOf(dayIdx);if(k>=0)n.days.splice(k,1);else n.days.push(dayIdx);
+        c.setAttribute('aria-pressed',k>=0?'false':'true');sv();drawUpcoming();
+      });
+      chips.appendChild(c);
+    })(i)}
+    dl.appendChild(chips);p1.appendChild(dl);
+
+    var wt=tmInput('nTimeEnd',n.timeEnd,'wkend',function(v){n.timeEnd=v||'10:00';sv();drawUpcoming()},!n.wkend);
+    swRow(p1,'wkend','wkendSub','nWk',n.wkend,function(v){n.wkend=v;wt.disabled=!v;sv();drawUpcoming()});
+    var wr=el('div','setrow');wr.appendChild(el('small',null,t('remTime')));wr.appendChild(wt);p1.appendChild(wr);
+
+    var qf=tmInput('nQf',n.qFrom,'qFrom',function(v){n.qFrom=v||'22:00';sv();drawUpcoming()},!n.quiet);
+    var qt=tmInput('nQt',n.qTo,'qTo',function(v){n.qTo=v||'08:00';sv();drawUpcoming()},!n.quiet);
+    swRow(p1,'quiet','quietSub','nQuiet',n.quiet,function(v){n.quiet=v;qf.disabled=!v;qt.disabled=!v;sv();drawUpcoming()});
+    var qr=el('div','row2');qr.style.alignItems='center';
+    var ql1=el('label',null,t('qFrom'));ql1.htmlFor='nQf';var ql2=el('label',null,t('qTo'));ql2.htmlFor='nQt';
+    qr.appendChild(ql1);qr.appendChild(qf);qr.appendChild(ql2);qr.appendChild(qt);p1.appendChild(qr);
+
+    p1.appendChild(el('hr','sep'));
+    var sm=el('div','stack');sm.style.gap='8px';
+    var sl=el('label',null,t('smartT'));if(!pro){sl.appendChild(document.createTextNode(' '));sl.appendChild(el('span','pro-tag','PRO'))}
+    sm.appendChild(sl);
+    var md=medianDone();
+    if(!pro){
+      sm.appendChild(el('small',null,t('smartNoData')));
+      var sb0=el('button','mini',t('whatPro'));sb0.type='button';sb0.style.alignSelf='flex-start';sb0.addEventListener('click',openDrawer);sm.appendChild(sb0);
+    }else if(!md){sm.appendChild(el('small',null,t('smartNoData')))}
+    else{
+      var mm=Math.max(0,Math.round((md.m-20)/5)*5),sug=pad(Math.floor(mm/60))+':'+pad(mm%60);
+      sm.appendChild(el('small',null,t('smartSuggest',{t:sug,r:md.n})));
+      var sb=el('button','mini',t('smartBtn'));sb.type='button';sb.style.alignSelf='flex-start';
+      sb.addEventListener('click',function(){n.time=sug;sv();renderSettings();touchRemind()});
+      sm.appendChild(sb);
+    }
+    p1.appendChild(sm);
+
+    p1.appendChild(el('hr','sep'));
+    var tl=el('div');
+    var lbt=el('label',null,t('tone'));lbt.htmlFor='nTone';
+    if(!pro){lbt.appendChild(document.createTextNode(' '));lbt.appendChild(el('span','pro-tag','PRO'))}
+    tl.appendChild(lbt);
+    var sel=el('select');sel.id='nTone';
+    ['soft','bright','strict'].forEach(function(k,i){
+      var o=el('option',null,t('tones')[i]+(k!=='soft'&&!pro?' (Pro)':''));o.value=k;o.disabled=(k!=='soft'&&!pro);sel.appendChild(o);
+    });
+    sel.value=effTone();
+    sel.addEventListener('change',function(){n.tone=sel.value;sv()});
+    tl.appendChild(sel);p1.appendChild(tl);
+    v.appendChild(p1);
+
+    var p2=el('div','panel');
+    p2.appendChild(el('h3',null,t('upcoming')));
+    var ul=el('ul','up');ul.id='upList';p2.appendChild(ul);
+    v.appendChild(p2);
+    drawUpcoming();
+
+    var p3=el('div','panel');
+    p3.appendChild(el('h3',null,t('preview')));
+    var row=el('div','row2');
+    var pb=el('button','btn',t('showEx'));pb.type='button';row.appendChild(pb);p3.appendChild(row);
+    var out=el('div','stack');out.style.gap='8px';p3.appendChild(out);
+    p3.appendChild(el('p','note',pro?t('previewPro'):t('previewFree')));
+    p3.appendChild(el('p','note',t('actNote')));
+    p3.appendChild(el('p','note',t('pushNote')));
+    v.appendChild(p3);
+    pb.addEventListener('click',async function(){
+      pb.disabled=true;out.textContent='';
+      var left=S.plan?live(S.plan.days[idxOf(S.plan)].tasks).filter(function(x){return !x.done}).map(function(x){return x.title}):[];
+      var goal=S.plan?S.plan.goal:'my goal';
+      var text;
+      if(S.plan&&!left.length){text=t('allDoneMsg')}
+      else{
+        if(pro){
+          try{
+            text=await ai('Write a push notification, max 110 characters. Tone: '+TONE_EN[effTone()]+'. No emoji. The person\'s goal: "'+goal+'". '+(left.length?'Not done today: '+left.join('; ')+'. ':'')+'Return only the message text.'+lg(),{cache:false});
+            text=text.replace(/^["«“]|["»”]$/g,'').slice(0,160);
+          }catch(e){}
+        }
+        if(!text)text=left.length?t('tmplLeft',{s:left[0]}):t('tmplNone');
+      }
+      var c1=notifCard(t('name')+' · '+dayTime(new Date()),text);addActions(c1);out.appendChild(c1);
+      if(effSecond())out.appendChild(notifCard(t('name')+' · '+n.time2,t('eveText')));
+      pb.disabled=false;
+    });
+
+    /* превью виджета */
+    var pw=el('div','panel');
+    pw.appendChild(el('h3',null,t('widgetTitle')));
+    if(!S.plan){pw.appendChild(el('p','note',t('widgetEmpty')))}
+    else{
+      var td=live(S.plan.days[idxOf(S.plan)].tasks),w=el('div','widget');
+      w.appendChild(el('b',null,S.plan.title));
+      td.slice(0,3).forEach(function(x){
+        var r=el('div','wt'+(x.done?' d':''));r.appendChild(el('i'));r.appendChild(el('span',null,x.title));w.appendChild(r);
+      });
+      w.appendChild(el('small',null,t('widgetLeft',{n:td.filter(function(x){return !x.done}).length})));
+      pw.appendChild(w);
+      pw.appendChild(el('p','note',t('widgetNote')));
+    }
+    v.appendChild(pw);
+
+    /* аккаунт */
+    var pa=el('div','panel');
+    var ha=el('h3',null,t('accTitle'));if(!pro)ha.appendChild(el('span','pro-tag','PRO'));pa.appendChild(ha);
+    pa.appendChild(el('p','note',pro?(S.account?t('accOn'):t('accOff')):t('accPro')));
+    if(pro){
+      var ab=el('button',S.account?'btn ghost':'btn',S.account?t('accSignOut'):t('accSignIn'));ab.type='button';ab.style.alignSelf='flex-start';
+      ab.addEventListener('click',function(){S.account=!S.account;sv();renderSettings()});
+      pa.appendChild(ab);
+    }else{
+      var ub=el('button','btn ghost',t('whatPro'));ub.type='button';ub.style.alignSelf='flex-start';ub.addEventListener('click',openDrawer);pa.appendChild(ub);
+    }
+    pa.appendChild(el('p','note',t('accDemo')));
+    v.appendChild(pa);
+    renderSubPanel(v);
+    renderUiPanel(v);
+  }
+
+  /* ---------- тариф ---------- */
+  function renewDate(){
+    var a=(S.sub.since||today()).split('-'),d=new Date(+a[0],+a[1]-1,+a[2]);
+    if(S.sub.plan==='year')d.setFullYear(d.getFullYear()+1);else d.setMonth(d.getMonth()+1);
+    return dfmt(d,{day:'numeric',month:'long',year:'numeric'});
+  }
+  function setSub(plan,auto){
+    S.sub=plan==='free'?{plan:'free'}:{plan:plan,since:today(),auto:auto!==false};
+    pro=plan!=='free';applyFreeze();sv();paintPlan();if(S.plan)render();
+    if(curView==='settings')renderSettings();
+    if(curView==='plans')renderPlans();
+  }
+  function autoRow(par,after){
+    var r=el('div','setrow'),l=el('div'),lb=el('label',null,t('autoLbl'));lb.htmlFor='autoSw'+par.childNodes.length;l.appendChild(lb);
+    l.style.flex='1 1 0';l.style.minWidth='0';
+    var sw=el('input','sw');sw.type='checkbox';sw.id=lb.htmlFor;sw.setAttribute('role','switch');sw.checked=!!S.sub.auto;sw.style.flex='none';
+    sw.addEventListener('change',function(){S.sub.auto=sw.checked;sv();after()});
+    r.appendChild(l);r.appendChild(sw);par.appendChild(r);
+    par.appendChild(el('p','note',S.sub.auto?t('autoOn',{p:PRICE[S.sub.plan],d:renewDate()}):t('autoOff',{d:renewDate()})));
+  }
+  function renderSubPanel(v){
+    var p=el('div','panel');p.appendChild(el('h3',null,t('subPanel')));
+    if(!pro){
+      p.appendChild(el('p','note',t('subFree')));
+      var b=el('button','btn ghost',t('whatPro'));b.type='button';b.style.alignSelf='flex-start';b.addEventListener('click',openDrawer);p.appendChild(b);
+    }else{
+      p.appendChild(el('p','note',t('subInfo',{p:PRICE[S.sub.plan],per:perWord(S.sub.plan),d:renewDate()})));
+      autoRow(p,function(){renderSettings()});
+    }
+    v.appendChild(p);
+  }
+  function perWord(b){return t('per')[b==='year'?1:0]}
+  function renderPricing(){
+    var v=$('drawerBody');v.textContent='';
+    v.appendChild(el('h3','h3s',t('whyTitle')));
+    var why=el('ul','why');
+    t('why').forEach(function(x){
+      var li=el('li');li.appendChild(el('b',null,x[0]));li.appendChild(el('span',null,x[1]));why.appendChild(li);
+    });
+    v.appendChild(why);
+    v.appendChild(el('p','coffee',t('coffee',{p:PRICE.month})));
+
+    var seg=el('div','seg');seg.setAttribute('role','group');seg.setAttribute('aria-label',t('billingAria'));
+    [['month',t('monthly')],['year',t('yearly')]].forEach(function(b){
+      var x=el('button',null,b[1]);x.type='button';x.id='bill-'+b[0];x.setAttribute('aria-pressed',billing===b[0]?'true':'false');
+      x.addEventListener('click',function(){billing=b[0];pending=null;renderPricing();var f=$('bill-'+b[0]);if(f)f.focus()});
+      seg.appendChild(x);
+    });
+    v.appendChild(seg);
+
+    var grid=el('div','plans');
+    var c=el('article','pcard best'+(pro?' cur':''));
+    var h=el('header');h.appendChild(el('h3',null,'Pro'));
+    if(pro)h.appendChild(el('span','tag',t('curTag')));
+    c.appendChild(h);
+    var pr=el('div','price');pr.appendChild(document.createTextNode(PRICE[billing]));pr.appendChild(el('small',null,' '+perWord(billing)));c.appendChild(pr);
+    if(billing==='year')c.appendChild(el('div','save',t('saveYear')));
+    var ul=el('ul');t('proFeat').forEach(function(x){ul.appendChild(el('li',null,x))});c.appendChild(ul);
+    grid.appendChild(c);v.appendChild(grid);
+
+    var fd=el('details','freein');
+    var fs=el('summary');fs.appendChild(el('b',null,t('freeName')+', $0'));fs.appendChild(el('span',null,pro?t('freeIncl'):t('curTag')));fd.appendChild(fs);
+    var fu=el('ul');t('freeFeat').forEach(function(x,i){fu.appendChild(el('li',i===5?'no':null,x))});
+    fd.appendChild(fu);v.appendChild(fd);
+
+    if(!pro){
+      var sp=el('div','panel');sp.appendChild(el('h3',null,t('sampleTitle')));
+      var so=el('div','stack');so.style.gap='6px';
+      var sb=el('button','btn ghost',t('sampleBtn'));sb.type='button';sb.style.alignSelf='flex-start';
+      function drawSmp(){
+        so.textContent='';if(!smp)return;
+        if(smp.err){so.appendChild(el('p','note',smp.err));return}
+        var c=el('div','answer');c.appendChild(el('b',null,smp.title+(smp.minutes?' · '+t('mins',{n:smp.minutes}):'')));
+        c.appendChild(el('p',null,smp.hint));
+        var u=el('ul','sub-steps');smp.steps.forEach(function(z){u.appendChild(el('li',null,z))});c.appendChild(u);
+        if(smp.res)c.appendChild(el('small','res',t('resLbl')+' '+smp.res));
+        if(smp.explain)c.appendChild(el('p',null,smp.explain));
+        so.appendChild(c);so.appendChild(el('p','note',t('sampleNote')));
+      }
+      sb.addEventListener('click',async function(){
+        var g=S.plan?S.plan.goal:($('goal')?$('goal').value.trim():'');
+        if(!g){smp={err:t('sampleNoGoal')};drawSmp();return}
+        sb.disabled=true;so.textContent=t('sampleBusy');
+        try{
+          var r=await aiJson('Show ONE example step of a premium AI plan for this goal: "'+g+'".'+SPEC+lg()+' Return ONLY JSON {"title":"...","hint":"...","minutes":25,"steps":["...","...","..."],"resource":"a specific book, exercise or search query","explain":"3 short sentences explaining how to do it plus one tip"}. title max 70 chars, hint max 110.');
+          smp={title:String(r.title||'').slice(0,90),hint:String(r.hint||'').slice(0,140),minutes:Number(r.minutes)||0,steps:(Array.isArray(r.steps)?r.steps:[]).slice(0,3).map(String),res:String(r.resource||'').slice(0,160),explain:String(r.explain||'').slice(0,400)};
+        }catch(e){smp={err:(e&&e.message==='na')?t('aiDown'):t('retry')}}
+        sb.disabled=false;drawSmp();
+      });
+      sp.appendChild(sb);sp.appendChild(so);v.appendChild(sp);drawSmp();
+    }
+    if(!pro&&!pending){
+      var b=el('button','btn',t('subscribe',{p:PRICE[billing],per:perWord(billing)}));b.type='button';
+      b.addEventListener('click',function(){pending=billing;renderPricing();var cb=$('confirmBtn');if(cb)cb.focus()});
+      v.appendChild(b);
+    }
+    if(!pro&&pending){
+      var cf=el('div','confirm');
+      cf.appendChild(el('p',null,t('confirmTxt',{p:PRICE[pending],per:perWord(pending)})));
+      var ar=el('div','setrow'),al=el('div'),alb=el('label',null,t('autoCheck',{p:PRICE[pending],per:perWord(pending)}));alb.htmlFor='autoChk';al.appendChild(alb);
+      var asw=el('input','sw');asw.type='checkbox';asw.id='autoChk';asw.setAttribute('role','switch');asw.checked=autoPick;asw.style.flex='none';
+      al.style.flex='1 1 0';al.style.minWidth='0';
+      asw.addEventListener('change',function(){autoPick=asw.checked});
+      ar.appendChild(al);ar.appendChild(asw);cf.appendChild(ar);
+      cf.appendChild(el('p','note',t('confirmNote')));
+      var r=el('div','row2');
+      var ok=el('button','btn',t('confirm'));ok.type='button';ok.id='confirmBtn';
+      ok.addEventListener('click',function(){var pp=pending;pending=null;setSub(pp,autoPick);autoPick=true;renderPricing()});
+      var no=el('button','btn ghost',t('cancel'));no.type='button';
+      no.addEventListener('click',function(){pending=null;renderPricing()});
+      r.appendChild(ok);r.appendChild(no);cf.appendChild(r);v.appendChild(cf);
+    }
+    if(pro){
+      var mg=el('div','panel');
+      mg.appendChild(el('h3',null,t('yourSub')));
+      mg.appendChild(el('p','note',t('subInfo',{p:PRICE[S.sub.plan],per:perWord(S.sub.plan),d:renewDate()})));
+      autoRow(mg,function(){renderPricing()});
+      v.appendChild(mg);
+    }
+    v.appendChild(el('p','note',t('pricesNote')));
+  }
+  function openDrawer(){lastFocus=document.activeElement;renderPricing();$('scrim').hidden=false;$('drawer').hidden=false;$('dclose').focus()}
+  function closeDrawer(){$('scrim').hidden=true;$('drawer').hidden=true;pending=null;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+
+  /* ---------- язык ---------- */
+  function applyStatic(){
+    document.documentElement.lang=LOC[L];
+    document.querySelectorAll('[data-i18n]').forEach(function(n){n.textContent=t(n.getAttribute('data-i18n'))});
+    document.querySelectorAll('[data-i18n-ph]').forEach(function(n){n.placeholder=t(n.getAttribute('data-i18n-ph'))});
+    $('appName').textContent=t('name');
+    $('lang').setAttribute('aria-label',t('language'));
+    $('planchip').setAttribute('aria-label',t('tariff'));
+    $('ownTask').setAttribute('aria-label',t('ownPh'));
+  }
+  function applyAll(){
+    applyStatic();paintPlan();render();
+    if(!$('drawer').hidden)renderPricing();
+    show(curView);
+  }
+
+  /* ---------- события ---------- */
+  LANGS.forEach(function(x){var o=el('option',null,x[1]);o.value=x[0];$('lang').appendChild(o)});
+  $('lang').addEventListener('change',function(){L=this.value;S.lang=L;sv();applyAll()});
+  document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){go(b.dataset.v)})});
+  window.addEventListener('hashchange',function(){show((location.hash||'').slice(1))});
+  $('planchip').addEventListener('click',openDrawer);
+  $('dclose').addEventListener('click',closeDrawer);
+  $('scrim').addEventListener('click',closeDrawer);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('drawer').hidden)closeDrawer()});
+
+  $('wizBack').addEventListener('click',function(){if(wizStep>1){wizStep--;paintWiz()}});
+  $('form').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var g=$('goal').value.trim();
+    if(false){
+      if(wizStep===1&&!g){$('goal').focus();return}
+      wizStep++;paintWiz();return;
+    }
+    if(!g){wizStep=1;paintWiz();$('goal').focus();return}
+    if(!canCreate()){prepNew();return}
+    var n=parseInt($('days').value,10),per=parseInt($('load').value,10);
+    if(!pro){n=Math.min(n,30);per=Math.min(per,2)}
+    var btn=$('makeBtn');btn.disabled=true;btn.textContent=t('askBusy');
+    askQs(g).then(function(qs){
+      btn.disabled=false;paintWiz();
+      if(qs.length)showAsk(g,n,per,qs);else doCreate(g,n,per,'');
+    },function(){btn.disabled=false;paintWiz();doCreate(g,n,per,'')});
+  });
+  $('addForm').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var v=$('ownTask').value.trim();if(!v||!S.plan)return;
+    S.plan.days[idxOf(S.plan)].tasks.push({title:v,hint:'',done:false,own:true});
+    $('ownTask').value='';sv();render();
+  });
+  $('toNotify').addEventListener('click',function(){go('settings')});
+  $('allPlans').addEventListener('click',function(){go('plans')});
+  $('shareBtn').addEventListener('click',function(){var b=$('shareBox');b.hidden=!b.hidden;if(!b.hidden){renderShare();b.scrollIntoView({behavior:'smooth',block:'center'})}});
+  $('calBtn').addEventListener('click',function(){
+    var b=$('calBtn');
+    if(!DL||!S.plan){b.textContent=t('calNone');return}
+    var r=buildIcs(S.plan);
+    if(!r.n){b.textContent=t('calNone');return}
+    DL.save({filename:'steps.ics',data:r.text}).then(function(){b.textContent=t('calDone')}).catch(function(){});
+  });
+  $('voiceBtn').addEventListener('click',function(){
+    if(!dict)return;
+    if(dictOn){dict.stop().catch(function(){});return}
+    dict.start().catch(function(){});
+  });
+  $('photoBtn').addEventListener('click',function(){if(!pro){openDrawer();return}$('photoFile').click()});
+  $('photoFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0];this.value='';if(!f)return;
+    var b=$('photoBtn');b.disabled=true;b.textContent=t('photoBusy');$('photoHint').textContent='';
+    ai('The person photographed something that relates to a goal they want to reach (a textbook page, a to-do list, a note, a workout plan, a room to tidy, and so on). State the goal they most likely have as one sentence of at most 15 words, in the first person. No preamble, no quotes.'+lg(),{images:[f],cache:false})
+      .then(function(r){$('goal').value=r.replace(/^["«“]|["»”]$/g,'').slice(0,200)})
+      .catch(function(){$('photoHint').textContent=t('photoFail')})
+      .then(function(){b.disabled=false;paintGoalTools()});
+  });
+  async function initCaps(){
+    if(!(window.claude&&window.claude.use))return;
+    try{DL=await window.claude.use('downloads')}catch(e){DL=null}
+    try{dict=await window.claude.use('dictation')}catch(e){dict=null}
+    try{var sm=await getSample();if(sm&&sm.limits){var lm=await sm.limits();imgOK=!!(lm&&lm.images)}}catch(e){}
+    if(dict){
+      try{
+        dict.onFinal(function(r){var g=$('goal'),x=String((r&&r.text)||'').trim();if(x)g.value=(g.value?g.value+' ':'')+x});
+        dict.onState(function(st){dictOn=!!st&&st.state==='listening';paintGoalTools()});
+      }catch(e){dict=null}
+    }
+    $('calBtn').hidden=!DL;
+    paintGoalTools();
+  }
+  $('bannerNew').addEventListener('click',function(){go('new')});
+  $('newBack').addEventListener('click',function(){go('plans')});
+  $('limitPlans').addEventListener('click',function(){go('plans')});
+  $('limitPro').addEventListener('click',openDrawer);
+
+  /* ---------- старт ---------- */
+  ld();applyUi();
+  L=S.lang||detect();$('lang').value=L;
+  applyStatic();paintPlan();render();
+  $('calBtn').hidden=true;
+  show((location.hash||'').slice(1));
+  initCaps();
+})();
+</script>
+
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body></html>
